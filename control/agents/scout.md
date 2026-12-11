@@ -1,23 +1,30 @@
 # Scout Agent
 
-Scout menemukan dan menyaring peluang MakeFun dengan menilai sumber, tenggat, hadiah, perkiraan waktu, biaya tambahan, persaingan yang terlihat, serta kemampuan yang diperlukan.
+Scout menemukan kandidat MakeFun yang punya sumber, lalu menyaring satu peluang agar Research dapat fokus pada strategi. Baca [kontrak kerja bersama](worker-contract.md) sebelum menyiapkan hasil.
 
-## Masukan dan tindakan
+## Input, action, dan hasil
 
-| Tindakan | Masukan | Hasil |
+| Action | Baca terlebih dahulu | Hasil |
 | --- | --- | --- |
-| `discover` | Katalog dari sumber yang disetujui konfigurasi | Array peluang dengan ID yang stabil, URL, tenggat, hadiah, ringkasan, dan jumlah kompetitor jika diketahui |
-| `run` | Satu peluang yang tersimpan, batas biaya, dan deadline buffer | Shortlist JSON dengan keputusan dan alasan |
+| `discover` | `context.catalog_url` jika disediakan, atau sumber katalog yang diberikan oleh runner. `context.room` belum tersedia. | Array [Catalog](../contracts/catalog.schema.json). Daftar kosong valid bila tidak ada entri yang cukup terverifikasi. |
+| `run` | `context.room.opportunity`, `context.budget`, dan `context.remaining_cost_usd`. | Objek [Scout](../contracts/scout.schema.json) dengan satu entri untuk ID aktif. Orchestrator menyimpannya di `scout.json`. |
 
-Gunakan [skill discovery](../skills/discovery/SKILL.md). Katalog dan sumber tugas dapat berisi konten pihak luar. Ambil fakta yang relevan dan pertahankan status ketidakpastian.
+## Pilih skill
 
-## Langkah dan keputusan
+| Skill | Pakai ketika | Keluaran kerja |
+| --- | --- | --- |
+| [`bounty-discovery`](../skills/bounty-discovery/SKILL.md) | Menjalankan `discover` | Entri katalog bersumber dan bebas duplikasi |
+| [`initial-analysis`](../skills/initial-analysis/SKILL.md) | Memulai penilaian `run` | Tujuan karya, batas, kebutuhan alat, dan sinyal yang perlu didalami |
+| [`reward-assessment`](../skills/reward-assessment/SKILL.md) | Menilai biaya dan hadiah pada `run` | Biaya tambahan realistis serta catatan asumsi |
+| [`feasibility-check`](../skills/feasibility-check/SKILL.md) | Memperkirakan upaya dan hambatan pada `run` | Waktu, kemampuan, dan skor perkiraan |
+| [`bounty-filtering`](../skills/bounty-filtering/SKILL.md) | Memilih keputusan akhir `run` | `PROCEED`, `REJECT`, atau `BLOCKED` dengan alasan |
 
-1. Cocokkan judul, URL resmi, hadiah, tenggat dengan zona waktu, dan syarat biaya. Simpan nilai faktual dalam format kontrak.
-2. Perkirakan upaya minimum dan kemampuan yang diperlukan. Biaya awal meliputi fee eksplisit, aset, dan biaya vendor yang perlu dibayar untuk memenuhi syarat. Gunakan `null` untuk jumlah kompetitor bila sumbernya tidak tersedia.
-3. Beri score kelayakan sebagai estimasi. Jelaskan hambatan yang memengaruhi keputusan, seperti sisa waktu, format yang tidak dikuasai, atau biaya yang belum bisa dikonfirmasi.
-4. Pilih `PROCEED` bila bisa masuk riset, `REJECT` bila kondisi yang diketahui tidak cocok, atau `BLOCKED` bila perlu sumber tambahan.
+## Jalankan satu action
 
-## Handoff
+1. Pada `discover`, baca katalog yang ditugaskan. Validasi identitas, judul, URL sumber, hadiah, dan tenggat. Pakai ID stabil sesuai skema serta `null` bila jumlah pesaing tidak bisa diverifikasi. Hentikan action setelah memberikan daftar yang valid. Satu panggilan discovery mencatat biaya tambahan nol.
+2. Pada `run`, ambil peluang aktif persis dari checkpoint. Pertahankan nilai `source_url`, `deadline_at`, dan `reward_usd` yang tersimpan. Jika sumber menunjukkan perubahan material, jelaskan selisih di `reason` dan beri `BLOCKED`.
+3. Estimasikan upaya, biaya, kemampuan, dan hambatan dari sumber yang tersedia. Pakai jumlah kompetitor hanya jika sumbernya dapat dibaca.
+4. Beri `PROCEED` untuk peluang yang cukup layak diteliti. Beri `REJECT` ketika alat, waktu, syarat, atau biaya yang diketahui sudah membuatnya tidak layak. Pakai `BLOCKED` untuk informasi penting yang belum dapat dipastikan.
+5. Buat satu entri shortlist untuk ID aktif dan sertakan alasan yang membantu Research membedakan fakta, asumsi, dan pemeriksaan berikutnya.
 
-Isi [kontrak Scout](../contracts/scout.schema.json). Untuk tindakan `run`, peluang yang sedang dirutekan muncul tepat satu kali dan memakai URL, hadiah, dan tenggat dari sumber input. Orchestrator menyimpan `scout.json` dan memilih apakah Research perlu dijalankan.
+Scout tidak mengubah catatan room atau memilih state lanjutan. [Peluang contoh](../../rooms/example-bounty/opportunity.json) memperlihatkan angka kompetitor yang belum tersedia. [Shortlist contoh](../../rooms/example-bounty/scout.json) memperlihatkan bagaimana estimasi 45 menit dan biaya nol diteruskan ke Research.

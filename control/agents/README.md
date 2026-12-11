@@ -1,15 +1,20 @@
 # Lima agent MakeFun Control
 
-Kelima role ini adalah spesialisasi logis. Dispatcher memberi satu role, satu tindakan, data checkpoint, dan path room pada setiap panggilan. Satu runtime Hermes dapat memainkan role berbeda pada giliran berikutnya dengan konteks dari file. Konteks dibentuk ulang dari checkpoint dan dokumen, sehingga Reviewer dapat memeriksa artefak tanpa bergantung pada chat Executor.
+Dispatcher memberikan satu peran, satu action, checkpoint, dan path yang harus dibaca. Gunakan [kontrak kerja bersama](worker-contract.md) untuk memahami format respons, kewenangan tulis, dan cara menangani input yang kurang.
 
-| Nama role | Kapan dijalankan | Kontrak hasil |
-| --- | --- | --- |
-| [Scout](scout.md) | Saat impor katalog atau peluang baru | [Katalog](../contracts/catalog.schema.json) untuk `discover`, [shortlist](../contracts/scout.schema.json) untuk `run` |
-| [Research](research.md) | Setelah Scout memberi `PROCEED` | [Research dan brief](../contracts/research.schema.json) |
-| [Executor](executor.md) | Setelah brief siap atau ada revisi yang masih dalam anggaran | [Eksekusi](../contracts/execution.schema.json) |
-| [Review](reviewer.md) | Ketika artefak dan bukti kandidat tersedia | [Review](../contracts/review.schema.json) |
-| [Submitter](submitter.md) | Ketika intent tersimpan dan kandidat lolos, atau perlu rekonsiliasi | [Hasil pengiriman](../contracts/submission.schema.json) dan [receipt](../contracts/receipt.schema.json) |
+| Peran | Action | Masukan paling penting | Skema hasil | File yang diproyeksikan Orchestrator |
+| --- | --- | --- | --- | --- |
+| [Scout](scout.md) | `discover` | Sumber katalog yang diizinkan | [Catalog](../contracts/catalog.schema.json) | Peluang yang diterima didaftarkan per room |
+| [Scout](scout.md) | `run` | Peluang terpilih dan budget | [Scout](../contracts/scout.schema.json) | `scout.json` |
+| [Research](research.md) | `run` | Shortlist, aturan bounty, dan kanal submission | [Research](../contracts/research.schema.json) | `research.json` dan `brief.md` |
+| [Executor](executor.md) | `run` | Brief, attempt, dan catatan revisi jika ada | [Execution](../contracts/execution.schema.json) | `execution.json` dan snapshot per attempt |
+| [Review](reviewer.md) | `run` | Research, Execution, artefak, evidence, dan policy | [Review](../contracts/review.schema.json) | `reviews/review-NNN.json` |
+| [Submitter](submitter.md) | `send` / `reconcile` | Intent tersimpan dan transport yang ditugaskan | [Submission](../contracts/submission.schema.json) | `receipt.json` jika terverifikasi |
 
-## Pemeliharaan
+Pada alur normal, Scout meneruskan peluang ke Research, Research menyerahkan brief ke Executor, dan Review menilai kandidat yang dibuat. Pada alur revisi, Executor menerima temuan serta bagian yang perlu dipertahankan. Pada rekonsiliasi, Submitter menerima intent yang sama untuk operasi pencarian receipt.
 
-Dokumen peran memuat batas kewenangan, kondisi berhenti, dan bentuk hasil. Prosedur yang dapat dipakai beberapa peran berada di [skill](../skills/README.md). Saat menambah tugas peran, cek ukuran konteks dan pastikan tindakan tetap dapat selesai pada satu panggilan atau menyatakan blocker. Ubah routing di [Orchestrator](../orchestrator/README.md) hanya jika perubahan memang memerlukan transisi baru.
+## Cara memilih skill
+
+Mulai dari tabel skill di dokumen peran. Buka skill inti untuk action yang diterima. Buka skill kondisional jika format karya, persyaratan transkrip, atau akses data kompetitor membuatnya relevan. Nama tiap skill cocok dengan folder dan frontmatter, sehingga prosedurnya bisa ditemukan tanpa membaca 29 dokumen sekaligus. [Indeks skill](../skills/README.md)
+
+Untuk melihat hubungan antardokumen dari satu pekerjaan, mulai di [room simulasi landing page](../../rooms/example-bounty/README.md). Tinjau kontrak dan kondisi state saat mempertahankan dokumen peran.

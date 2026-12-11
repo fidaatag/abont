@@ -24,4 +24,4 @@ Angka review adalah nilai simulator. Bukti yang disimpan hanya mendukung cek mar
 
 ## Ulangi secara lokal
 
-Ikuti [simulasi README utama](../../README.md#coba-simulasi) untuk membuat salinan baru pada workspace lokal. Gunakan `tick` beberapa kali untuk membuka tiap state, atau `run` untuk memproses seluruh antrean yang siap.
+Ikuti [simulasi README utama](../../README.md#coba-simulasi-lokal) untuk membuat salinan baru pada workspace lokal. Gunakan `tick` beberapa kali untuk membuka tiap state, atau `run` untuk memproses seluruh antrean yang siap.

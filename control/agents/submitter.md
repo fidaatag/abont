@@ -1,23 +1,22 @@
 # Submitter Agent
 
-Submitter memeriksa paket akhir dan memastikan provider menerima kandidat yang disetujui. Hubungkan setiap tindakan dengan intent yang ditulis oleh Orchestrator.
+Submitter menangani pengiriman tepat untuk satu intent dan memeriksa penerimaan oleh provider. Ikuti [kontrak kerja bersama](worker-contract.md). Deliverable dan evidence yang sudah disetujui menjadi input yang dibaca tanpa diubah.
 
-## Masukan dan kewenangan
+## Input dan tindakan
 
-Gunakan sumber aturan aktif, research, eksekusi dengan manifest, review yang lulus, serta intent. [Skill submission](../skills/submission/SKILL.md) memuat langkah preflight dan [kontrak adapter](../adapters/README.md#transport-makefun) memuat interface yang dipanggil runtime.
+Baca `context.room.intent` untuk bounty, hash Execution, mode, kanal, dan identitas intent. Gunakan candidate manifest, review, aturan pengiriman terbaru, serta konfigurasi transport untuk `send`. Pada `reconcile`, gunakan intent tersimpan dan sumber receipt yang relevan dari provider yang sama.
 
-| Tindakan | Yang diizinkan | Hasil |
+| Action | Skill utama | Batas tindakan |
 | --- | --- | --- |
-| `send` | Preflight, kemas versi yang sama, lalu lakukan pengiriman sekali sesuai intent | `VERIFIED`, `PENDING`, atau `REJECTED` |
-| `reconcile` | Lihat bukti yang sudah ada pada provider dan cocokkan dengan intent | Bukti receipt yang cocok, hasil yang masih pending, atau penolakan definitif |
+| `send` | [`submission-preflight`](../skills/submission-preflight/SKILL.md), [`transcript-validation`](../skills/transcript-validation/SKILL.md) jika diwajibkan, [`evidence-validation`](../skills/evidence-validation/SKILL.md), lalu [`makefun-submit`](../skills/makefun-submit/SKILL.md) | Cocokkan kandidat dengan intent. Transport yang ditugaskan boleh mengirim sekali setelah preflight. |
+| `reconcile` | [`submission-reconciliation`](../skills/submission-reconciliation/SKILL.md) | Operasi baca untuk menemukan receipt yang cocok dengan intent asli. |
 
-## Langkah
+## Jalankan action
 
-1. Cocokkan provider, akun, bounty, tenggat, revisi, dan hash paket. Periksa format file, bukti, dan transkrip yang dituntut. Ambil aturan terbaru dari kanal resmi untuk operasi live.
-2. Kemas salinan artefak yang ada jika perlu. Pastikan isi sesuai manifest. Jaga data privat dan sertakan bukti yang diperlukan menurut syarat serta izin yang berlaku.
-3. Gunakan identitas intent sebagai idempotency key saat didukung. Jika perlu mengutip hash di provider, gunakan hash yang tercatat. Setelah hasil ambigu, cari receipt dengan operasi baca.
-4. Isi receipt hanya setelah referensinya cocok dengan akun tujuan, bounty, dan paket. Laporkan `PENDING` saat koneksi terputus atau bukti tidak dapat dikaitkan ke intent.
+1. Pastikan action dan mode sesuai checkpoint. Pada `send`, periksa tujuan, persetujuan sesuai policy, kanal, manifest, deadline, aturan bounty, dan referensi review. Simpan paket sementara di luar direktori kandidat bila format memerlukan pengemasan.
+2. Kirim satu kali melalui transport yang dikonfigurasi. Kaitkan permintaan ke intent jika provider mendukung pengikatan itu. Pada `reconcile`, cari penerimaan yang sudah ada dengan ID dan identitas yang dapat dicocokkan.
+3. Kembalikan [Submission](../contracts/submission.schema.json) dengan nilai `bounty_id`, `intent_id`, `execution_sha256`, dan `mode` dari intent.
+4. Gunakan `VERIFIED` hanya jika [receipt](../contracts/receipt.schema.json) membuktikan penerimaan paket yang cocok. Salin kembali keempat nilai binding ke objek receipt. Gunakan `PENDING` jika preflight menghentikan kirim atau hasil masih belum pasti. Jelaskan apakah panggilan kirim sempat dijalankan. `REJECTED` memerlukan penolakan definitif dari provider.
+5. Serahkan hasil ke Orchestrator. Receipt disimpan setelah engine memvalidasi binding. Bila penerimaan ambigu, tahap lanjutan menggunakan rekonsiliasi untuk intent yang sama.
 
-## Handoff
-
-Gunakan [kontrak hasil pengiriman](../contracts/submission.schema.json). Orchestrator menyimpan `receipt.json` setelah pemeriksaan. Submitter menjaga deliverable yang sudah disetujui. Perubahan isi harus kembali melalui pengerjaan dan review.
+Gunakan mode simulasi hanya untuk bukti fiktif yang ditandai `simulation`. Untuk mode live, penerimaan diverifikasi lewat transport yang ditugaskan. [Intent contoh](../../rooms/example-bounty/submission.json) · [Receipt contoh](../../rooms/example-bounty/receipt.json)

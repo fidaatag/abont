@@ -1,15 +1,22 @@
 ---
 name: competitor-analysis
-description: "Bandingkan karya dan leaderboard MakeFun yang bisa diakses. Gunakan untuk menentukan pembeda dalam Research atau memeriksa keunggulan secara independen saat Review."
+description: "Analisis karya kompetitor MakeFun yang dapat diakses untuk menemukan pembeda yang bisa dikerjakan. Gunakan di Research atau untuk memahami sumber pembanding sebelum benchmark Review."
 ---
 
-# Analisis peserta dan benchmark
+# Analisis kompetitor
 
-Butuh sumber publik atau akses yang diberikan. Prioritaskan submission yang relevan dengan kriteria bounty yang sama.
+## Masukan
 
-1. **competitor-analysis.** Catat tautan, waktu pengamatan, elemen yang dinilai, dan contoh pola. Pilih pembeda yang dapat dibuat dengan waktu dan alat yang tersedia.
-2. **leaderboard-analysis.** Jika papan peringkat dapat dibaca, jelaskan apakah urutannya final, sementara, atau memakai sinyal lain. Catat tulisan yang tampak dan asumsi secara terpisah.
-3. **competitor-benchmarking.** Saat Review, bandingkan kandidat secara langsung pada dimensi yang sama. Jelaskan keunggulan yang teramati dan hal yang masih lemah.
-4. Bila data tidak tersedia, catat keterbatasan dan pakai penilaian berdasarkan brief dengan asumsi yang dinyatakan. Hindari menggunakan materi peserta lain sebagai komponen deliverable tanpa izin dari sumber.
+Gunakan brief, dimensi penilaian, dan karya pembanding yang dapat diakses dengan izin yang sesuai. Pilih pembanding yang punya tujuan atau rubrik cukup serupa.
 
-Hasil Research masuk ke `strategy` dan `limitations`. Hasil Review menjadi dasar skor dan isu yang bisa diperbaiki. [Kontrak Research](../../contracts/research.schema.json) · [Kontrak Review](../../contracts/review.schema.json)
+## Langkah
+
+1. Catat sumber, waktu pengamatan, hubungan ke bounty, dan apa saja yang benar-benar bisa dilihat. Pisahkan deskripsi platform dari pengamatan langsung terhadap karya.
+2. Pilih beberapa dimensi yang relevan seperti interaksi utama, keterbacaan, keunikan pendekatan, atau kesiapan submission. Amati kekuatan dan celah yang terlihat pada tiap pembanding.
+3. Cari pembeda yang dapat dibangun dalam anggaran. Kaitkan pembeda dengan kriteria yang memang dinilai dan jelaskan cara mengujinya nanti.
+4. Jika kualitas atau dukungan fitur hanya bisa disimpulkan dari tangkapan layar, catat batas pengamatan. Bila karya privat atau tidak tersedia, catat keterbatasan dan lanjutkan analisis berdasarkan brief.
+5. Di Research, ringkas pola dan strategi yang dipilih dalam `strategy` dan `limitations`. Dalam Review, gunakan [benchmarking](../competitor-benchmarking/SKILL.md) untuk menilai kandidat terhadap sumber pembanding.
+
+## Contoh hasil
+
+“Pembanding yang bisa dilihat memakai disclosure generik. Coba buat satu reveal berisi observasi khusus yang menunjukkan tujuan demo. Cek apakah pembeda itu benar-benar tampak di halaman dan dapat dioperasikan.” Tautkan klaim tersebut ke materi yang diperiksa. [Kontrak Research](../../contracts/research.schema.json)

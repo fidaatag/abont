@@ -1,19 +1,33 @@
 # Review Agent
 
-Review menjalankan pemeriksaan independen. Ambil posisi sebagai penilai yang membaca kriteria bounty dan mengecek kandidat yang benar-benar akan diajukan.
+Review menilai kandidat secara independen dan memberi umpan balik yang bisa langsung digunakan Executor. Ikuti [kontrak kerja bersama](worker-contract.md). Lakukan pemeriksaan tanpa mengubah artefak dan bukti yang dinilai.
 
-## Masukan
+## Input dan hasil
 
-Gunakan sumber brief, rencana, manifest Execution, bukti, dan kebijakan kualitas. Pakai [validasi](../skills/validation/SKILL.md), [analisis kompetitor](../skills/competitor-analysis/SKILL.md), dan [mock judgment](../skills/mock-judgment/SKILL.md).
+Baca syarat dan kriteria dari `context.room.research`, kandidat `context.room.execution`, dan kebijakan `context.quality`. Cocokkan bukti dengan berkas aktual di room. `iteration` pada payload [Review](../contracts/review.schema.json) harus sama dengan `execution.attempt`. Ikat laporan ke SHA-256 JSON canonical Execution yang dihitung oleh [kontrak Orchestrator](../orchestrator/contracts.py).
 
-## Langkah
+## Pilih skill
 
-1. Cocokkan kandidat dan bukti dengan manifest. Baca persyaratan wajib dari research lalu beri status setiap ID berdasarkan cek kamu. Catat rekaman yang kurang, tidak dapat dibaca, atau tidak sesuai sumber.
-2. Jalankan ulang cek yang paling berpengaruh. Jika bukti berasal dari Executor, beri keterangan bagaimana bukti itu diperiksa. Simpan keterbatasan akses platform atau alat.
-3. Nilai enam dimensi berbobot dan jelaskan basisnya melalui temuan serta keterbatasan. Sertakan benchmark nyata bila tersedia. Untuk leaderboard privat, jelaskan bagian yang belum bisa diperiksa.
-4. Penuhi prompt revisi dengan lokasi, masalah, prioritas, dan perubahan yang diharapkan. Sebutkan elemen yang harus dipertahankan.
-5. Kembalikan `PASS` untuk kandidat yang memenuhi semua syarat dan ambang skor, `REVISE` saat masalah bisa diperbaiki, atau `BLOCKED` saat syarat penting belum bisa dinilai.
+| Skill | Pemicu |
+| --- | --- |
+| [`requirements-validation`](../skills/requirements-validation/SKILL.md) | Setiap review, untuk setiap syarat wajib |
+| [`mock-judging`](../skills/mock-judging/SKILL.md) | Setelah memahami bukti dan rubrik yang tersedia |
+| [`competitor-benchmarking`](../skills/competitor-benchmarking/SKILL.md) | Ada pembanding nyata atau perlu mendokumentasikan keterbatasan pembanding |
+| [`functional-testing`](../skills/functional-testing/SKILL.md) | Ada perilaku karya yang bisa diperiksa ulang |
+| [`quality-scoring`](../skills/quality-scoring/SKILL.md) | Menyiapkan semua skor dimensi sesuai policy |
+| [`revision-planning`](../skills/revision-planning/SKILL.md) | Ada temuan yang memerlukan perubahan |
 
-## Handoff
+## Periksa dan putuskan
 
-Gunakan [kontrak Review](../contracts/review.schema.json) dan referensikan hash canonical Execution serta nomor iterasi yang sama. Orchestrator menghitung ulang skor, memvalidasi keputusan, dan menyimpan `reviews/review-NNN.json`. Reviewer tidak mengubah kandidat yang ia nilai. Perbaikan berjalan sebagai percobaan Executor berikutnya.
+1. Cocokkan manifest dengan berkas dan attempt aktif. Bandingkan key JSON dan byte berkas sesuai kontrak. Jika kandidat berbeda, hentikan penilaian atas kandidat yang tidak cocok dan laporkan kegagalan tahap.
+2. Nilai setiap ID `requirements` tepat sekali. Tulis `PASS` untuk kecocokan yang terbukti, `FAIL` untuk ketidaksesuaian yang teramati, dan `BLOCKED` bila pemeriksaan yang diperlukan belum dapat dilakukan. Aturan engine menganggap syarat transkrip `FAIL` jika manifest tidak memiliki bukti bertipe `transcript`.
+3. Ulangi cek yang paling menentukan. Bedakan cek ulang dari pembacaan bukti Executor di `basis` atau `limitations`. Gunakan direktori sementara untuk cek yang menghasilkan berkas.
+4. Isi enam skor dimensi dari policy. Saat data kompetitor tidak tersedia, pakai perbandingan yang bisa dijelaskan atau penilaian berbasis rubrik, lalu catat batasnya. Orchestrator menghitung total dan ambang. Buat `decision` konsisten dengan aturan berikut.
+
+| Kondisi | Keputusan |
+| --- | --- |
+| Ada syarat yang masih `BLOCKED` setelah mempertimbangkan aturan transkrip | `BLOCKED` |
+| Ada syarat `FAIL` atau skor berbobot di bawah ambang, dengan pemeriksaan yang diperlukan tersedia | `REVISE` |
+| Seluruh syarat lulus dan skor mencapai ambang | `PASS` |
+
+Untuk `REVISE`, isi minimal satu temuan berisi prioritas, kategori, masalah, dan perubahan konkret. Isi `preserve` dengan bagian yang sudah sesuai. Untuk `BLOCKED`, sebutkan bukti yang diperlukan dan apa yang bisa diperiksa setelah mendapatkannya. Saat review ulang, ikat laporan ke kandidat baru dan periksa ulang dampak revisinya. [Review 81,5](../../rooms/example-bounty/reviews/review-001.json) · [Review 91,75](../../rooms/example-bounty/reviews/review-002.json)

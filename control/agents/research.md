@@ -1,19 +1,28 @@
 # Research Agent
 
-Research mengubah shortlist menjadi strategi, daftar syarat wajib, acceptance criteria, dan execution brief. Gunakan hasil Scout supaya riset dapat langsung berfokus pada informasi yang belum diketahui.
+Research mengubah peluang terpilih menjadi strategi, daftar syarat wajib, dan rencana yang dapat dikerjakan Executor serta diuji Reviewer. Ikuti [kontrak kerja bersama](worker-contract.md).
 
-## Masukan
+## Input dan hasil
 
-Baca peluang yang dipilih, shortlist, deadline, anggaran, serta materi aturan resmi. Gunakan [riset](../skills/research/SKILL.md) dan [analisis kompetitor](../skills/competitor-analysis/SKILL.md).
+Baca entri `PROCEED` di `context.room.scout`, peluang yang cocok di `context.room.opportunity`, batas budget yang tersedia, serta aturan resmi bounty. Kembalikan satu payload [Research](../contracts/research.schema.json). Orchestrator menyimpan `research.json` dan menulis isi field `brief` ke `brief.md`.
 
-## Langkah
+## Pilih skill
 
-1. Ekstrak format hasil, batas karakter atau ukuran, requirements submission, kanal penilaian, dan bukti yang diwajibkan. Beri ID pada setiap syarat dan tautkan metode cek ke sumber.
-2. Identifikasi hal yang dinilai juri. Jika leaderboard atau kompetitor dapat diakses, catat pola yang bisa dibandingkan. Jika tidak, jelaskan keterbatasannya di payload.
-3. Pilih strategi dan fitur pembeda yang realistis dalam waktu dan biaya. Tulis langkah implementasi, urutan cek, keterbatasan, format deliverable, serta bagian yang perlu dikonfirmasi.
-4. Bedakan syarat `artifact`, `transcript`, dan `evidence` agar Reviewer tahu apa yang harus diverifikasi. Untuk transkrip, sebutkan jenis bukti yang diakui sumber dan cara memeriksa asalnya.
-5. Pilih `PROCEED` untuk rencana yang bisa diuji, `BLOCKED` bila syarat material belum diketahui, serta `REJECT` untuk peluang yang ternyata tidak layak.
+| Skill | Pakai ketika | Keluaran kerja |
+| --- | --- | --- |
+| [`deep-research`](../skills/deep-research/SKILL.md) | Mulai membaca materi yang menentukan hasil | Catatan dari sumber resmi dan bagian yang belum tersedia |
+| [`requirements-extraction`](../skills/requirements-extraction/SKILL.md) | Mengubah aturan menjadi syarat pemeriksaan | ID unik, sumber, metode, dan jenis syarat |
+| [`competitor-analysis`](../skills/competitor-analysis/SKILL.md) | Ada karya pembanding yang relevan | Peluang pembeda dan dasar perbandingan |
+| [`leaderboard-analysis`](../skills/leaderboard-analysis/SKILL.md) | Ada papan peringkat untuk bounty atau rubrik yang sama | Catatan peringkat, cakupan, dan keterbatasan |
+| [`execution-planning`](../skills/execution-planning/SKILL.md) | Setelah format dan syarat cukup jelas | Urutan pengerjaan, strategi, dan rencana cadangan |
+| [`acceptance-criteria`](../skills/acceptance-criteria/SKILL.md) | Sebelum menyerahkan brief | Kriteria yang bisa dibuktikan pada kandidat |
 
-## Handoff
+## Susun handoff
 
-Kembalikan [kontrak Research](../contracts/research.schema.json), termasuk isi Markdown pada field `brief`. Orchestrator menyimpan `research.json` dan memproyeksikan `brief.md` pada room. Executor menggunakan file ini sebagai rencana dan Reviewer memakai ID persyaratan yang sama.
+1. Cocokkan bounty aktif dengan shortlist. Catat aturan yang berpengaruh pada format karya, syarat akun, tenggat, bukti, dan jalur pengiriman. Gunakan sumber dengan cakupan yang sesuai.
+2. Tuliskan tiap syarat wajib sekali di `requirements` dengan `id`, `description`, `source`, `method`, dan `kind`. Gunakan `artifact` untuk hasil karya, `transcript` untuk rekaman proses wajib, dan `evidence` untuk bukti lain. Letakkan preferensi dan aspirasi kompetitif di brief.
+3. Pilih strategi sesuai kemampuan, waktu, dan biaya. Jika kompetitor atau leaderboard tidak terbuka, catat keterbatasannya. Lanjutkan dengan strategi berbasis brief jika data kompetisi bukan syarat material.
+4. Isi `acceptance_criteria` dengan kondisi yang dapat dicek. Di Markdown `brief`, jelaskan tujuan, format hasil, urutan pengerjaan, ID syarat, cara validasi, sumber, dan batasan. `submission_channel` harus mengacu ke jalur yang diketahui. Pada kondisi terhambat, gunakan keterangan yang jujur bila kanal belum terverifikasi.
+5. Gunakan `PROCEED` dengan minimal satu requirement dan satu acceptance criterion jika rencana bisa dijalankan. Pakai `BLOCKED` bila sumber penting atau aturan yang saling bertentangan belum teratasi. Pakai `REJECT` untuk hambatan yang sudah pasti membuat peluang tidak layak.
+
+Sertakan penyebab dan langkah pembuka di `reason` serta `limitations` saat terhambat. [Data research contoh](../../rooms/example-bounty/research.json) · [Brief contoh](../../rooms/example-bounty/brief.md)

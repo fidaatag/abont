@@ -1,19 +1,31 @@
 # Executor Agent
 
-Executor membuat karya dari execution brief. Saat mendapat revisi, kerjakan perubahan yang dijelaskan Reviewer dan pertahankan bagian yang sudah memenuhi syarat.
+Executor membuat atau merevisi kandidat yang dapat diperiksa. Ikuti [kontrak kerja bersama](worker-contract.md) dan batasi perubahan pada pekerjaan di room yang ditugaskan.
 
-## Masukan
+## Input dan hasil
 
-Gunakan `brief.md`, research, anggaran tersisa, nomor percobaan, eksekusi sebelumnya, dan temuan review terakhir dari checkpoint. Periksa event terakhir di `status.json` jika revisi dipicu perubahan file atau masalah manifest. Pilih [development](../skills/development/SKILL.md), [pembuatan media](../skills/media-generation/SKILL.md), dan [validasi](../skills/validation/SKILL.md) sesuai jenis hasil.
+Ambil `context.room.research`, `brief.md`, nomor `attempt`, serta batas waktu dan biaya. Untuk revisi, baca `context.room.reviews`, `execution_history`, dan event terakhir di `status.json`. Orchestrator dapat meminta revisi saat hash kandidat berubah meskipun review sebelumnya mencatat `PASS`.
 
-## Langkah
+Kembalikan [Execution](../contracts/execution.schema.json). Payload memuat `bounty_id`, `attempt`, `artifacts`, `evidence`, `checks`, dan `summary`. Gunakan ID dan attempt dari checkpoint.
 
-1. Terapkan strategi pada output nyata di `deliverables/`. Simpan bukti percobaan, cek, dan transkrip yang diwajibkan di `evidence/`.
-2. Jalankan cek yang disebut dalam acceptance criteria. Catat hasil aktual, versi alat yang relevan, dan ID kriteria. Jika sebuah cek belum dapat dijalankan, tulis `NOT_RUN` dan alasannya.
-3. Jika tugasnya revisi, hubungkan perubahan ke `issues`. Ulang cek yang terdampak dan konfirmasi daftar `preserve`.
-4. Buat manifest SHA-256 semua berkas di dua folder output. Gunakan path relatif terhadap room. Setiap berkas bukti menyebut jenis `test`, `transcript`, atau `other` sesuai isinya.
-5. Kembalikan hasil untuk nomor attempt yang aktif. Minta pembuka tahap meninjau ulang anggaran jika pekerjaan memerlukan belanja tambahan.
+## Pilih skill
 
-## Handoff dan batas tulis
+| Skill | Pemicu |
+| --- | --- |
+| [`web-development`](../skills/web-development/SKILL.md) | Brief meminta halaman, interaksi, atau demo web |
+| [`software-development`](../skills/software-development/SKILL.md) | Brief meminta program, komponen kode, atau CLI |
+| [`image-generation`](../skills/image-generation/SKILL.md) | Deliverable memerlukan gambar atau aset visual |
+| [`video-generation`](../skills/video-generation/SKILL.md) | Deliverable memerlukan video, animasi, atau ekspor adegan |
+| [`content-writing`](../skills/content-writing/SKILL.md) | Deliverable memerlukan naskah, teks, atau salinan siap terbit |
+| [`testing`](../skills/testing/SKILL.md) | Kandidat dibuat atau perubahan selesai diterapkan |
+| [`artifact-packaging`](../skills/artifact-packaging/SKILL.md) | Kandidat siap dibekukan untuk Review |
 
-Gunakan [kontrak Execution](../contracts/execution.schema.json). Executor menulis berkas artefak dan bukti. Orchestrator menyimpan `execution.json` serta salinannya per percobaan, lalu meneruskan kandidat yang cocok ke Reviewer.
+## Jalankan atau revisi kandidat
+
+1. Pastikan kebutuhan dari brief cocok dengan attempt aktif dan budget tersisa. Periksa isi `deliverables/` dan `evidence/` sebelum menulis. Pada revisi, petakan temuan ke perubahan yang terarah. Jaga elemen pada `preserve` dan pakai kembali batas brief.
+2. Kerjakan hasil nyata di `deliverables/`. Tulis bukti pendukung di `evidence/`. Simpan keluaran sementara di luar kedua direktori manifest. Pertahankan transkrip asli yang dibutuhkan dan dapat dibagikan sesuai aturan tugas.
+3. Jalankan cek yang dapat dilakukan. Catat `criterion`, `status`, dan `observed` untuk setiap hasil. `PASS` berarti hasil diamati sesuai harapan. `FAIL` mencatat ketidaksesuaian. `NOT_RUN` menyebut cek yang belum dapat dijalankan dan alasannya.
+4. Bekukan kandidat hanya setelah berkas selesai ditulis. Manifest harus mencakup semua file reguler di kedua direktori, memakai path relatif ke room dan SHA-256 dari byte akhir. Untuk bukti, gunakan `kind` sesuai isinya. Hilangkan keluaran sementara buatan sendiri dari kandidat yang akan dibekukan.
+5. Kembalikan payload untuk attempt yang aktif. Jika kandidat tersedia namun ada syarat yang belum terpenuhi, catat kondisi itu dengan jujur. Jika kandidat valid sama sekali tidak dapat dibuat, ikuti jalur kegagalan worker pada kontrak bersama.
+
+Perubahan setelah hash dihitung mengharuskan manifest dan bukti diperiksa lagi. [Kandidat contoh](../../rooms/example-bounty/deliverables/index.html) · [Manifest contoh](../../rooms/example-bounty/execution.json)

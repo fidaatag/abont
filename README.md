@@ -18,7 +18,7 @@ Agent selesai setelah menyerahkan hasil untuk tahapnya. Orchestrator memvalidasi
 
 ## Lima agent dan skill masing-masing
 
-**Agent memegang tanggung jawab suatu tahap. Skill menjelaskan cara mengerjakannya.** Peta di bawah menampilkan nama skill satu per satu sesuai rancangan. Di repo, prosedurnya ditulis dalam [delapan panduan `SKILL.md`](control/skills/README.md). Satu panduan bisa memuat beberapa prosedur atau dipakai lintas peran.
+**Agent memegang tanggung jawab suatu tahap. Skill menjelaskan cara mengerjakannya.** Peta di bawah menampilkan nama skill satu per satu sesuai rancangan. Setiap nama mengarah ke satu panduan `SKILL.md` dengan masukan, langkah, dan bentuk hasil. [Indeks skill](control/skills/README.md) mengelompokkan 29 panduan untuk memudahkan pencarian.
 
 ### Scout Agent
 
@@ -26,11 +26,11 @@ Menemukan peluang yang layak dikerjakan. Scout mencatat sumber, hadiah, waktu, b
 
 | Skill | Yang dikerjakan |
 | --- | --- |
-| `bounty-discovery` | Menemukan peluang dan mencatat ID, URL sumber, serta tenggat. |
-| `initial-analysis` | Merangkum bentuk karya yang diminta dan hambatan yang terlihat. |
-| `reward-assessment` | Membandingkan nilai hadiah dengan biaya dan upaya yang diperkirakan. |
-| `feasibility-check` | Memeriksa apakah waktu, alat, akses, dan kemampuan memadai. |
-| `bounty-filtering` | Memilih peluang yang lanjut ke Research dan mencatat alasannya. |
+| [`bounty-discovery`](control/skills/bounty-discovery/SKILL.md) | Menemukan peluang dan mencatat ID, URL sumber, serta tenggat. |
+| [`initial-analysis`](control/skills/initial-analysis/SKILL.md) | Merangkum bentuk karya yang diminta dan hambatan yang terlihat. |
+| [`reward-assessment`](control/skills/reward-assessment/SKILL.md) | Membandingkan nilai hadiah dengan biaya dan upaya yang diperkirakan. |
+| [`feasibility-check`](control/skills/feasibility-check/SKILL.md) | Memeriksa apakah waktu, alat, akses, dan kemampuan memadai. |
+| [`bounty-filtering`](control/skills/bounty-filtering/SKILL.md) | Memilih peluang yang lanjut ke Research dan mencatat alasannya. |
 
 **Output rancangan** · `shortlist.json`. Di ABONT, shortlist untuk satu bounty disimpan di `scout.json`. [Peran Scout](control/agents/scout.md) · [Contoh shortlist](rooms/example-bounty/scout.json)
 
@@ -40,12 +40,12 @@ Menentukan strategi yang paling masuk akal untuk memenangkan bounty. Brief yang 
 
 | Skill | Yang dikerjakan |
 | --- | --- |
-| `deep-research` | Membaca aturan, format, persyaratan bukti, dan kriteria penilaian dari sumber. |
-| `requirements-extraction` | Mengubah aturan menjadi daftar syarat yang punya ID dan sumber. |
-| `competitor-analysis` | Mencari pola dan peluang pembeda dari karya kompetitor yang bisa diakses. |
-| `leaderboard-analysis` | Membaca peringkat yang tersedia dan mencatat keterbatasannya. |
-| `execution-planning` | Memilih pendekatan, mengurutkan pekerjaan, dan menetapkan bentuk artefak. |
-| `acceptance-criteria` | Menulis kondisi lulus yang bisa dicek langsung pada kandidat. |
+| [`deep-research`](control/skills/deep-research/SKILL.md) | Membaca aturan, format, persyaratan bukti, dan kriteria penilaian dari sumber. |
+| [`requirements-extraction`](control/skills/requirements-extraction/SKILL.md) | Mengubah aturan menjadi daftar syarat yang punya ID dan sumber. |
+| [`competitor-analysis`](control/skills/competitor-analysis/SKILL.md) | Mencari pola dan peluang pembeda dari karya kompetitor yang bisa diakses. |
+| [`leaderboard-analysis`](control/skills/leaderboard-analysis/SKILL.md) | Membaca peringkat yang tersedia dan mencatat keterbatasannya. |
+| [`execution-planning`](control/skills/execution-planning/SKILL.md) | Memilih pendekatan, mengurutkan pekerjaan, dan menetapkan bentuk artefak. |
+| [`acceptance-criteria`](control/skills/acceptance-criteria/SKILL.md) | Menulis kondisi lulus yang bisa dicek langsung pada kandidat. |
 
 **Output** · `research.json` + `brief.md`. [Peran Research](control/agents/research.md) · [Contoh execution brief](rooms/example-bounty/brief.md)
 
@@ -55,13 +55,13 @@ Menghasilkan deliverable sesuai execution brief. Kalau Review meminta perubahan,
 
 | Skill | Yang dikerjakan |
 | --- | --- |
-| `web-development` | Membuat halaman atau aplikasi web dan menjalankan alur pengguna yang diminta. |
-| `software-development` | Membuat kode atau program yang memenuhi spesifikasi. |
-| `image-generation` | Membuat gambar atau aset visual sesuai format dan arahan brief. |
-| `video-generation` | Menyusun dan mengekspor video sesuai durasi, resolusi, serta kebutuhan audio. |
-| `content-writing` | Menulis teks sesuai tujuan, gaya, bahasa, dan batas panjang. |
-| `testing` | Menjalankan cek dan mencatat hasil yang benar-benar diamati. |
-| `artifact-packaging` | Menyiapkan berkas deliverable dan manifest untuk kandidat review. |
+| [`web-development`](control/skills/web-development/SKILL.md) | Membuat halaman atau aplikasi web dan menjalankan alur pengguna yang diminta. |
+| [`software-development`](control/skills/software-development/SKILL.md) | Membuat kode atau program yang memenuhi spesifikasi. |
+| [`image-generation`](control/skills/image-generation/SKILL.md) | Membuat gambar atau aset visual sesuai format dan arahan brief. |
+| [`video-generation`](control/skills/video-generation/SKILL.md) | Menyusun dan mengekspor video sesuai durasi, resolusi, serta kebutuhan audio. |
+| [`content-writing`](control/skills/content-writing/SKILL.md) | Menulis teks sesuai tujuan, gaya, bahasa, dan batas panjang. |
+| [`testing`](control/skills/testing/SKILL.md) | Menjalankan cek dan mencatat hasil yang benar-benar diamati. |
+| [`artifact-packaging`](control/skills/artifact-packaging/SKILL.md) | Menyiapkan berkas deliverable dan manifest untuk kandidat review. |
 
 **Output** · `deliverables/` + `execution.json`, dengan bukti di `evidence/`. [Peran Executor](control/agents/executor.md) · [Contoh eksekusi](rooms/example-bounty/execution.json)
 
@@ -71,12 +71,12 @@ Menilai kualitas submission secara independen. Review memeriksa karya yang persi
 
 | Skill | Yang dikerjakan |
 | --- | --- |
-| `requirements-validation` | Mencocokkan setiap syarat wajib dengan artefak dan bukti. |
-| `mock-judging` | Menilai karya dari sudut pandang juri berdasarkan kriteria yang tersedia. |
-| `competitor-benchmarking` | Membandingkan kandidat dengan karya sejenis secara terukur jika ada data. |
-| `functional-testing` | Mengulang cek fungsi yang penting untuk penilaian. |
-| `quality-scoring` | Memberi skor per dimensi sebagai masukan perhitungan Orchestrator. |
-| `revision-planning` | Menulis masalah, perubahan yang diminta, dan bagian yang harus dipertahankan. |
+| [`requirements-validation`](control/skills/requirements-validation/SKILL.md) | Mencocokkan setiap syarat wajib dengan artefak dan bukti. |
+| [`mock-judging`](control/skills/mock-judging/SKILL.md) | Menilai karya dari sudut pandang juri berdasarkan kriteria yang tersedia. |
+| [`competitor-benchmarking`](control/skills/competitor-benchmarking/SKILL.md) | Membandingkan kandidat dengan karya sejenis secara terukur jika ada data. |
+| [`functional-testing`](control/skills/functional-testing/SKILL.md) | Mengulang cek fungsi yang penting untuk penilaian. |
+| [`quality-scoring`](control/skills/quality-scoring/SKILL.md) | Memberi skor per dimensi sebagai masukan perhitungan Orchestrator. |
+| [`revision-planning`](control/skills/revision-planning/SKILL.md) | Menulis masalah, perubahan yang diminta, dan bagian yang harus dipertahankan. |
 
 **Output rancangan** · `review.json`. ABONT menyimpan satu laporan bernomor per percobaan, misalnya `reviews/review-001.json`. [Peran Review](control/agents/reviewer.md) · [Contoh review](rooms/example-bounty/reviews/review-001.json)
 
@@ -86,11 +86,11 @@ Memastikan hasil yang disetujui benar-benar terkirim. Submitter boleh memvalidas
 
 | Skill | Yang dikerjakan |
 | --- | --- |
-| `submission-preflight` | Memeriksa ulang akun, tujuan, tenggat, aturan terbaru, dan hash paket. |
-| `transcript-validation` | Memastikan transkrip wajib sesuai sumber, jenis rekaman, sesi, dan kandidat. |
-| `evidence-validation` | Memastikan bukti yang disertakan lengkap dan cocok dengan manifest. |
-| `makefun-submit` | Mengirim kandidat sekali lewat transport yang dikonfigurasi, mengikuti intent tersimpan. |
-| `submission-reconciliation` | Mencari dan mencocokkan receipt ketika status pengiriman belum jelas. |
+| [`submission-preflight`](control/skills/submission-preflight/SKILL.md) | Memeriksa ulang akun, tujuan, tenggat, aturan terbaru, dan hash paket. |
+| [`transcript-validation`](control/skills/transcript-validation/SKILL.md) | Memastikan transkrip wajib sesuai sumber, jenis rekaman, sesi, dan kandidat. |
+| [`evidence-validation`](control/skills/evidence-validation/SKILL.md) | Memastikan bukti yang disertakan lengkap dan cocok dengan manifest. |
+| [`makefun-submit`](control/skills/makefun-submit/SKILL.md) | Mengirim kandidat sekali lewat transport yang dikonfigurasi, mengikuti intent tersimpan. |
+| [`submission-reconciliation`](control/skills/submission-reconciliation/SKILL.md) | Mencari dan mencocokkan receipt ketika status pengiriman belum jelas. |
 
 **Output** · `receipt.json` setelah penerimaan terverifikasi. `submission.json` mencatat intent sebelum pengiriman. [Peran Submitter](control/agents/submitter.md) · [Contoh receipt simulasi](rooms/example-bounty/receipt.json)
 
