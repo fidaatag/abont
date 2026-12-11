@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 408" role="img" aria-labelledby="title description">
+<title id="title">Sequential agent runtime</title>
+<desc id="description">Lima peran berjalan bergantian. Satu worker aktif dalam satu workspace, dengan checkpoint bersama.</desc>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#74839b"/></marker>
+<marker id="revise" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#9d4b07"/></marker>
+<marker id="pass" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#106743"/></marker>
+</defs>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="959" height="407" rx="23" fill="#f6f8fc" stroke="#d8e1ed"/>
+<text x="30" y="43" font-size="26" font-weight="750" fill="#17243c" text-anchor="start">Sequential agent runtime</text>
+<text x="30" y="75" font-size="17" font-weight="400" fill="#4c5f79" text-anchor="start">Giliran kerja untuk satu bounty yang langsung lolos review.</text>
+<path d="M198 126 H206 V157 H212" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="105" width="168" height="42" rx="9" fill="#e8efff" stroke="#2b569e"/>
+<text x="114" y="132" font-size="18" font-weight="700" fill="#2b569e" text-anchor="middle">Scout</text>
+<path d="M382 157 H390 V188 H396" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="214" y="136" width="168" height="42" rx="9" fill="#eeeaff" stroke="#503ab0"/>
+<text x="298" y="163" font-size="18" font-weight="700" fill="#503ab0" text-anchor="middle">Research</text>
+<path d="M566 188 H574 V219 H580" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="398" y="167" width="168" height="42" rx="9" fill="#e4f6f4" stroke="#166957"/>
+<text x="482" y="194" font-size="18" font-weight="700" fill="#166957" text-anchor="middle">Executor</text>
+<path d="M750 219 H758 V250 H764" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="582" y="198" width="168" height="42" rx="9" fill="#fff1df" stroke="#9d4b07"/>
+<text x="666" y="225" font-size="18" font-weight="700" fill="#9d4b07" text-anchor="middle">Review</text>
+<rect x="766" y="229" width="168" height="42" rx="9" fill="#e8eef7" stroke="#375476"/>
+<text x="850" y="256" font-size="18" font-weight="700" fill="#375476" text-anchor="middle">Submitter</text>
+<path d="M30 289 H930" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="315" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Mulai</text>
+<text x="478" y="315" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="middle">Urutan waktu</text>
+<text x="930" y="315" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="end">Selesai</text>
+<rect x="30" y="337" width="900" height="49" rx="10" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="48" y="367" font-size="18" font-weight="700" fill="#17243c" text-anchor="start">5 peran logis</text>
+<text x="324" y="367" font-size="18" font-weight="700" fill="#17243c" text-anchor="start">1 worker aktif per workspace</text>
+<text x="912" y="367" font-size="18" font-weight="700" fill="#17243c" text-anchor="end">1 checkpoint bersama</text>
+</g>
+</svg>

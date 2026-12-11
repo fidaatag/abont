@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 504" role="img" aria-labelledby="title description">
+<title id="title">Mock judgment untuk contoh bounty</title>
+<desc id="description">Skor berbobot 81,5 dibanding ambang 85. Semua syarat wajib lulus, dan kekurangan 3,5 poin menghasilkan revisi.</desc>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="959" height="503" rx="23" fill="#f6f8fc" stroke="#d8e1ed"/>
+<text x="30" y="43" font-size="26" font-weight="750" fill="#17243c" text-anchor="start">Mock judgment</text>
+<text x="30" y="74" font-size="17" font-weight="400" fill="#4c5f79" text-anchor="start">Contoh review pertama · Landing page observatorium</text>
+<rect x="746" y="28" width="184" height="27" rx="13.5" fill="#fff1df" stroke="none"/>
+<text x="838.0" y="46.5" font-size="13.5" font-weight="700" fill="#9d4b07" text-anchor="middle">REVISION_REQUIRED</text>
+<rect x="30" y="94" width="900" height="111" rx="14" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="48" y="126" font-size="15" font-weight="600" fill="#4c5f79" text-anchor="start">Skor berbobot</text>
+<text x="48" y="166" font-size="31" font-weight="750" fill="#9d4b07" text-anchor="start">81,5 / 100</text>
+<text x="912" y="154" font-size="15" font-weight="700" fill="#17243c" text-anchor="end">Ambang 85</text>
+<rect x="272" y="168" width="640" height="11" rx="5.5" fill="#edf0f5" stroke="none"/>
+<rect x="272" y="168" width="521.6" height="11" rx="5.5" fill="#d27a20" stroke="none"/>
+<path d="M816 161 V185" fill="none" stroke="#17243c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="124" font-size="17" font-weight="700" fill="#9d4b07" text-anchor="start">Selisih 3,5 poin</text>
+<text x="30" y="239" font-size="16" font-weight="700" fill="#4c5f79" text-anchor="start">Dimensi penilaian</text>
+<text x="376" y="239" font-size="16" font-weight="700" fill="#4c5f79" text-anchor="end">Bobot</text>
+<text x="930" y="239" font-size="16" font-weight="700" fill="#4c5f79" text-anchor="end">Nilai</text>
+<text x="30" y="269" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Requirement compliance</text>
+<text x="376" y="269" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">30%</text>
+<rect x="411" y="258" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="258" width="446.0" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="269" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">100</text>
+<text x="30" y="297" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Functional quality</text>
+<text x="376" y="297" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">20%</text>
+<rect x="411" y="286" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="286" width="379.1" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="297" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">85</text>
+<text x="30" y="325" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Creativity and originality</text>
+<text x="376" y="325" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">20%</text>
+<rect x="411" y="314" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="314" width="289.9" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="325" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">65</text>
+<text x="30" y="353" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Visual and presentation</text>
+<text x="376" y="353" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">15%</text>
+<rect x="411" y="342" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="342" width="312.2" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="353" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">70</text>
+<text x="30" y="381" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Competitive advantage</text>
+<text x="376" y="381" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">10%</text>
+<rect x="411" y="370" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="370" width="267.6" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="381" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">60</text>
+<text x="30" y="409" font-size="17" font-weight="575" fill="#17243c" text-anchor="start">Submission readiness</text>
+<text x="376" y="409" font-size="16" font-weight="600" fill="#4c5f79" text-anchor="end">5%</text>
+<rect x="411" y="398" width="446" height="9" rx="4.5" fill="#e8edf5" stroke="none"/>
+<rect x="411" y="398" width="446.0" height="9" rx="4.5" fill="#7d6ac9" stroke="none"/>
+<text x="930" y="409" font-size="17" font-weight="700" fill="#17243c" text-anchor="end">100</text>
+<rect x="30" y="432" width="900" height="49" rx="11" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="45" y="443" width="224" height="27" rx="13.5" fill="#e5f5ee" stroke="none"/>
+<text x="157.0" y="461.5" font-size="13.5" font-weight="700" fill="#106743" text-anchor="middle">Semua syarat wajib lulus</text>
+<text x="288" y="462" font-size="17" font-weight="650" fill="#9d4b07" text-anchor="start">Keputusan · Kembali ke Executor dengan revision brief.</text>
+</g>
+</svg>

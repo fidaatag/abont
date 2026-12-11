@@ -1,49 +1,204 @@
 # ABONT · MakeFun Control
 
-ABONT mengatur pekerjaan bounty MakeFun dari penemuan peluang sampai hasil akhirnya tercatat. **Scout** menyaring peluang, **Research** menyusun strategi dan kriteria, **Executor** membuat karya, **Review** menguji kualitas, dan **Submitter** memastikan paket yang sudah disetujui mendapat receipt. Orchestrator menentukan kapan tiap peran bekerja dan menyimpan posisi terakhir di SQLite.
+**ABONT mengatur pekerjaan bounty MakeFun dari peluang pertama sampai receipt terverifikasi.** Bayangin kamu menemukan bounty membuat landing page. Scout menyaring peluangnya, Research menentukan strategi, Executor membuat karya, Review mengujinya seperti juri, lalu Submitter menangani pengiriman. Kalau hasilnya perlu revisi, Orchestrator mengembalikannya ke Executor dengan catatan yang jelas dan batas pengerjaan yang tersisa.
 
-Versi ini bisa dijalankan lokal tanpa akun MakeFun. Simulasi membuat sebuah landing page, menjalankan feedback loop, dan mencatat receipt fiktif. Untuk penggunaan nyata, tersedia adapter Hermes dan Telegram serta kontrak untuk transport MakeFun. Transport MakeFun yang terhubung ke akun perlu dipasang terpisah.
+[Arsitektur](#arsitektur-makefun-control) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Coba lokal](#coba-simulasi-lokal)
 
-## Cara membaca repo
+## Arsitektur MakeFun Control
 
-| Kebutuhanmu | Buka |
+![Orchestrator mengatur lima worker. Review bisa mengembalikan karya ke Executor atau meneruskannya ke Submitter. Semua tahap bertukar data lewat checkpoint dan room.](docs/images/makefun-architecture.svg)
+
+| Bagian | Yang ditangani | Contoh keputusan |
+| --- | --- | --- |
+| **Orchestrator** | Menyimpan state, memilih agent berikutnya, mengatur jadwal, dan membatasi retry. | Review minta revisi. Orchestrator cek sisa anggaran sebelum memanggil Executor lagi. |
+| **Worker agents** | Masing-masing mengerjakan satu tahap sesuai peran dan skill-nya. | Research menyerahkan brief dengan kriteria yang bisa diuji. |
+| **Shared persistent state** | SQLite menyimpan checkpoint dan keputusan. Setiap room menyimpan kontrak JSON, artefak, bukti, log, dan receipt. | Setelah restart, sistem masih tahu kandidat mana yang sedang menunggu receipt. |
+
+Agent selesai setelah menyerahkan hasil untuk tahapnya. Orchestrator memvalidasi hasil itu dan menentukan perpindahan berikutnya. [Kode dan aturan Orchestrator](control/orchestrator/README.md)
+
+## Lima agent dan skill masing-masing
+
+**Agent memegang tanggung jawab suatu tahap. Skill menjelaskan cara mengerjakannya.** Peta di bawah menampilkan nama skill satu per satu sesuai rancangan. Di repo, prosedurnya ditulis dalam [delapan panduan `SKILL.md`](control/skills/README.md). Satu panduan bisa memuat beberapa prosedur atau dipakai lintas peran.
+
+### Scout Agent
+
+Menemukan peluang yang layak dikerjakan. Scout mencatat sumber, hadiah, waktu, biaya, dan kemampuan yang dibutuhkan supaya Research tahu kenapa peluang itu dipilih.
+
+| Skill | Yang dikerjakan |
 | --- | --- |
-| Mau melihat sistem bekerja | [Coba simulasi](#coba-simulasi) |
-| Mau memahami alur dan status | [Orchestrator](control/orchestrator/README.md) dan [siklus kerja](control/README.md) |
-| Mau menulis atau menjalankan satu peran | [Agent](control/agents/README.md) dan [skill](control/skills/README.md) |
-| Mau cek handoff atau melacak keputusan | [Kontrak JSON](control/contracts/README.md) dan [isi room](rooms/README.md) |
-| Mau memasang Hermes, Telegram, atau transport MakeFun | [Adapter operasional](control/adapters/README.md) |
-| Mau melanjutkan setelah restart | [SQLite dan pemulihan](control/database/README.md) |
+| `bounty-discovery` | Menemukan peluang dan mencatat ID, URL sumber, serta tenggat. |
+| `initial-analysis` | Merangkum bentuk karya yang diminta dan hambatan yang terlihat. |
+| `reward-assessment` | Membandingkan nilai hadiah dengan biaya dan upaya yang diperkirakan. |
+| `feasibility-check` | Memeriksa apakah waktu, alat, akses, dan kemampuan memadai. |
+| `bounty-filtering` | Memilih peluang yang lanjut ke Research dan mencatat alasannya. |
 
-## Alur satu bounty
+**Output rancangan** · `shortlist.json`. Di ABONT, shortlist untuk satu bounty disimpan di `scout.json`. [Peran Scout](control/agents/scout.md) · [Contoh shortlist](rooms/example-bounty/scout.json)
+
+### Research Agent
+
+Menentukan strategi yang paling masuk akal untuk memenangkan bounty. Brief yang dihasilkan menjelaskan apa yang harus dibuat, apa yang dinilai, dan bagaimana Executor membuktikan hasilnya.
+
+| Skill | Yang dikerjakan |
+| --- | --- |
+| `deep-research` | Membaca aturan, format, persyaratan bukti, dan kriteria penilaian dari sumber. |
+| `requirements-extraction` | Mengubah aturan menjadi daftar syarat yang punya ID dan sumber. |
+| `competitor-analysis` | Mencari pola dan peluang pembeda dari karya kompetitor yang bisa diakses. |
+| `leaderboard-analysis` | Membaca peringkat yang tersedia dan mencatat keterbatasannya. |
+| `execution-planning` | Memilih pendekatan, mengurutkan pekerjaan, dan menetapkan bentuk artefak. |
+| `acceptance-criteria` | Menulis kondisi lulus yang bisa dicek langsung pada kandidat. |
+
+**Output** · `research.json` + `brief.md`. [Peran Research](control/agents/research.md) · [Contoh execution brief](rooms/example-bounty/brief.md)
+
+### Executor Agent
+
+Menghasilkan deliverable sesuai execution brief. Kalau Review meminta perubahan, Executor memperbaiki bagian yang disebutkan, menjaga bagian yang sudah lolos, dan menguji ulang dampaknya.
+
+| Skill | Yang dikerjakan |
+| --- | --- |
+| `web-development` | Membuat halaman atau aplikasi web dan menjalankan alur pengguna yang diminta. |
+| `software-development` | Membuat kode atau program yang memenuhi spesifikasi. |
+| `image-generation` | Membuat gambar atau aset visual sesuai format dan arahan brief. |
+| `video-generation` | Menyusun dan mengekspor video sesuai durasi, resolusi, serta kebutuhan audio. |
+| `content-writing` | Menulis teks sesuai tujuan, gaya, bahasa, dan batas panjang. |
+| `testing` | Menjalankan cek dan mencatat hasil yang benar-benar diamati. |
+| `artifact-packaging` | Menyiapkan berkas deliverable dan manifest untuk kandidat review. |
+
+**Output** · `deliverables/` + `execution.json`, dengan bukti di `evidence/`. [Peran Executor](control/agents/executor.md) · [Contoh eksekusi](rooms/example-bounty/execution.json)
+
+### Review Agent
+
+Menilai kualitas submission secara independen. Review memeriksa karya yang persis sama dengan yang dibuat Executor, mengevaluasi syarat wajib, lalu menilai kualitasnya menurut rubrik bounty.
+
+| Skill | Yang dikerjakan |
+| --- | --- |
+| `requirements-validation` | Mencocokkan setiap syarat wajib dengan artefak dan bukti. |
+| `mock-judging` | Menilai karya dari sudut pandang juri berdasarkan kriteria yang tersedia. |
+| `competitor-benchmarking` | Membandingkan kandidat dengan karya sejenis secara terukur jika ada data. |
+| `functional-testing` | Mengulang cek fungsi yang penting untuk penilaian. |
+| `quality-scoring` | Memberi skor per dimensi sebagai masukan perhitungan Orchestrator. |
+| `revision-planning` | Menulis masalah, perubahan yang diminta, dan bagian yang harus dipertahankan. |
+
+**Output rancangan** · `review.json`. ABONT menyimpan satu laporan bernomor per percobaan, misalnya `reviews/review-001.json`. [Peran Review](control/agents/reviewer.md) · [Contoh review](rooms/example-bounty/reviews/review-001.json)
+
+### Submitter Agent
+
+Memastikan hasil yang disetujui benar-benar terkirim. Submitter boleh memvalidasi dan mengemas kandidat. Perubahan isi deliverable kembali melalui Executor dan Review.
+
+| Skill | Yang dikerjakan |
+| --- | --- |
+| `submission-preflight` | Memeriksa ulang akun, tujuan, tenggat, aturan terbaru, dan hash paket. |
+| `transcript-validation` | Memastikan transkrip wajib sesuai sumber, jenis rekaman, sesi, dan kandidat. |
+| `evidence-validation` | Memastikan bukti yang disertakan lengkap dan cocok dengan manifest. |
+| `makefun-submit` | Mengirim kandidat sekali lewat transport yang dikonfigurasi, mengikuti intent tersimpan. |
+| `submission-reconciliation` | Mencari dan mencocokkan receipt ketika status pengiriman belum jelas. |
+
+**Output** · `receipt.json` setelah penerimaan terverifikasi. `submission.json` mencatat intent sebelum pengiriman. [Peran Submitter](control/agents/submitter.md) · [Contoh receipt simulasi](rooms/example-bounty/receipt.json)
+
+Skill yang sama bisa dipakai untuk tujuan berbeda. Research memakai analisis kompetitor untuk **menentukan pembeda**. Review memakai proses pembandingan untuk **menguji apakah pembeda itu terlihat pada hasil**. Keduanya mencatat keterbatasan kalau data kompetitor atau leaderboard belum bisa diakses.
+
+## Handoff antar-agent
+
+Kalau Scout cuma bilang “ada bounty website US$10, coba riset”, Research harus mencari ulang konteks yang sudah ditemukan. Di ABONT, Scout menyerahkan ID sumber, tenggat, estimasi waktu dan biaya, serta alasan peluang itu layak diteruskan. Research menambahkan kriteria yang dapat diuji. File hasil setiap tahap menjadi masukan untuk tahap berikutnya.
+
+Contoh berikut berasal dari [room landing page](rooms/example-bounty/README.md).
+
+| Handoff | Yang perlu dibawa |
+| --- | --- |
+| Scout → Research | Bounty fiktif `example-bounty`, hadiah US$10, estimasi awal 45 menit, biaya tambahan US$0, dan alasan `PROCEED`. |
+| Research → Executor | Brief observatorium dan syarat `AC-01` untuk viewport serta kontrol disclosure, lalu `AC-02` untuk bukti cek. |
+| Executor → Review | HTML, catatan cek markup, nomor percobaan, dan SHA-256 berkas kandidat. |
+| Review → Executor atau Submitter | Hash kandidat yang dinilai, hasil setiap syarat wajib, skor, keputusan, dan daftar perubahan jika perlu revisi. |
+| Submitter → Orchestrator | Receipt yang sesuai bounty, intent, hash kandidat, dan mode pengiriman. |
+
+JSON dipakai agar Orchestrator bisa memeriksa field wajib dan mencocokkan identitas kandidat. Markdown dipakai untuk brief yang nyaman dibaca manusia. [Skema dan aturan validasi](control/contracts/README.md)
+
+## Status bounty dan pemulihan
+
+Setiap bounty mempunyai state di SQLite. State menunjukkan langkah yang boleh dijalankan berikutnya dan membuat pekerjaan bisa dilanjutkan dari checkpoint setelah proses restart.
 
 ```mermaid
 flowchart TD
-    A["Scout · shortlist"] --> B["Research · strategi dan brief"]
-    B --> C["Executor · karya dan bukti"]
-    C --> D{"Review · syarat wajib dan skor"}
-    D -->|REVISE dengan anggaran tersisa| C
-    D -->|BLOCKED atau batas tercapai| H["Simpan alasan dan hentikan tahap"]
-    D -->|PASS| E["Submitter · preflight dan intent"]
-    E --> F{"Receipt cocok?"}
-    F -->|Belum pasti| G["Rekonsiliasi · baca status provider"]
-    G --> F
-    F -->|Ya| I["Simpan receipt dan tunggu hasil"]
+    DISCOVERED["DISCOVERED"] --> RESEARCHING["RESEARCHING"] --> PLANNED["PLANNED"]
+    PLANNED --> EXECUTING["EXECUTING"] --> REVIEWING["REVIEWING"]
+    REVIEWING -->|REVISE| REVISION["REVISION_REQUIRED"]
+    REVISION --> EXECUTING
+    REVIEWING -->|PASS| APPROVED["APPROVED"]
+    REVIEWING -->|Bukti belum bisa dinilai| BLOCKED["BLOCKED"]
+    APPROVED --> SUBMITTING["SUBMITTING"]
+    SUBMITTING --> RECONCILING["RECONCILING"]
+    RECONCILING -->|Receipt cocok| SUBMITTED["SUBMITTED"]
+    RECONCILING -->|Batas pencarian tercapai| HUMAN["WAITING_HUMAN"]
+    SUBMITTED --> AWAITING["AWAITING_RESULT"] --> COMPLETED["COMPLETED"]
 ```
 
-Kelima peran bertukar **file dan data terstruktur**. Research menggunakan sumber dan estimasi dari Scout. Executor menerima brief dengan kriteria yang dapat diuji. Reviewer memperoleh kandidat dan bukti untuk revisi yang persis sama. Setelah menyimpan hasil yang valid, worker selesai. Orchestrator yang membaca hasil, memilih transisi, dan menjadwalkan langkah berikutnya.
+| Jika kamu melihat | Artinya |
+| --- | --- |
+| `REJECTED` | Scout atau Research menemukan alasan untuk tidak melanjutkan peluang. |
+| `BLOCKED` | Ada sumber, bukti, atau akses yang dibutuhkan agar tahap bisa dinilai atau dilanjutkan. |
+| `EXPIRED` | Tenggat sudah memasuki buffer minimum sebelum pengiriman. |
+| `FAILED` | Tahap berhenti karena batas pengerjaan atau percobaan tercapai, atau provider menolak secara definitif. |
+| `WAITING_HUMAN` | Kandidat live menunggu persetujuan, atau operator perlu menindaklanjuti checkpoint pengiriman. |
 
-| Peran | Yang diperiksa atau dikerjakan | Handoff utama |
-| --- | --- | --- |
-| [Scout](control/agents/scout.md) | Sumber peluang, hadiah, tenggat, biaya, dan kelayakan | `scout.json` berisi shortlist |
-| [Research](control/agents/research.md) | Persyaratan, kompetisi yang bisa diverifikasi, strategi, dan cara menguji hasil | `research.json` dan `brief.md` |
-| [Executor](control/agents/executor.md) | Pembuatan atau revisi karya, pengujian, dan bukti | `deliverables/`, `evidence/`, dan `execution.json` |
-| [Review](control/agents/reviewer.md) | Syarat wajib, mock judging, benchmark yang tersedia, dan rencana revisi | `reviews/review-NNN.json` |
-| [Submitter](control/agents/submitter.md) | Preflight, pengemasan, pengiriman versi yang disetujui, dan pencocokan receipt | `submission.json` berisi intent, lalu `receipt.json` saat terverifikasi |
+Sebelum Submitter mengirim, Orchestrator menyimpan **submission intent** dan checkpoint `RECONCILING`. Kalau respons putus setelah pengiriman dimulai, proses berikutnya mencari receipt dengan intent yang sama. `SUBMITTED` baru dipakai setelah receipt cocok. Pengumuman hasil bounty dicatat terpisah di `COMPLETED`. [Transisi lengkap](control/orchestrator/README.md) · [Cara melanjutkan setelah restart](control/database/README.md)
 
-## Coba simulasi
+## Mock judgment dan feedback revisi
 
-Butuh Git, Python 3.11+, dan akses baca repo. Setelah checkout, jalankan perintah ini dari akar repo di macOS atau Linux.
+Review menjawab dua pertanyaan. **Apakah semua syarat wajibnya terpenuhi?** **Apakah hasilnya cukup bagus untuk diajukan?** Skor tinggi tetap gagal melewati gate jika syarat wajib seperti transkrip belum terpenuhi.
+
+![Mock judgment. Skor 81,5 dari 100, ambang 85, seluruh syarat wajib lulus. Orchestrator meminta revisi karena skor kurang 3,5 poin.](docs/images/mock-judgment.svg)
+
+| Dimensi | Bobot | Nilai | Kontribusi |
+| --- | ---: | ---: | ---: |
+| Requirement compliance | 30% | 100 | 30 |
+| Functional quality | 20% | 85 | 17 |
+| Creativity and originality | 20% | 65 | 13 |
+| Visual and presentation | 15% | 70 | 10,5 |
+| Competitive advantage | 10% | 60 | 6 |
+| Submission readiness | 5% | 100 | 5 |
+| **Total** | **100%** | | **81,5** |
+
+Cek markup pada contoh menemukan deklarasi viewport dan kontrol disclosure. Teks interaksinya masih generik. Reviewer meminta **hook observasi yang lebih spesifik**, sambil meminta Executor mempertahankan deklarasi viewport dan kontrol disclosure. Percobaan kedua mendapat **91,75** dan lolos. Angka tersebut merupakan simulasi penilaian. [Review pertama](rooms/example-bounty/reviews/review-001.json) · [Review kedua](rooms/example-bounty/reviews/review-002.json) · [Bobot kualitas](control/policies/quality.json)
+
+## Budget dan batas revisi
+
+Feedback loop punya batas supaya sebuah bounty tidak bolak-balik antara Executor dan Reviewer tanpa keputusan. Orchestrator mengecek maksimum revisi, waktu pengerjaan, biaya tambahan, jarak aman dari tenggat, serta ambang kualitas.
+
+![Contoh budget. Pengerjaan 30 menit ditambah tiga revisi masing-masing 15 menit. Total 75 menit, maksimal empat review, dengan reward bersih US$10 atau US$8 per jam jika menang.](docs/images/execution-budget.svg)
+
+Pada simulasi ini, hadiah **US$10** dan biaya tambahan **US$0**. Estimasi **75 menit** menjumlahkan waktu pengerjaan awal dan tiga revisi. Angka itu belum memasukkan discovery, research, review, dan submission. Pengaturan `max_execution_time_minutes` pada ABONT menghitung waktu sejak masuk `EXECUTING`, termasuk review dan waktu tunggu sebelum pengiriman.
+
+Kalau batas tercapai saat kandidat belum memenuhi syarat, Orchestrator menghentikan pengerjaan sebelum submit. [Kebijakan budget](control/policies/budget.json) · [Cara membaca aturan budget](control/policies/README.md)
+
+## Struktur repo dan isi room
+
+**`control/` adalah tempat aturan dan kode yang dipakai bersama. `rooms/` adalah workspace dan riwayat per bounty.** Satu room menyatukan brief, kandidat, review, dan receipt agar pekerjaan dapat dibaca ulang tanpa harus menelusuri chat.
+
+| Folder | Isi dan kapan dibuka |
+| --- | --- |
+| [`control/`](control/README.md) | Titik masuk CLI dan cara mengoperasikan workflow. |
+| [`control/agents/`](control/agents/README.md) | Lima definisi peran dengan masukan, tanggung jawab, dan keluaran. |
+| [`control/skills/`](control/skills/README.md) | Prosedur reusable yang dipakai agent untuk mengerjakan tugasnya. |
+| [`control/contracts/`](control/contracts/README.md) | Skema JSON untuk memvalidasi handoff, intent, dan receipt. |
+| [`control/orchestrator/`](control/orchestrator/README.md) | State machine, scheduler, dispatcher, retry, dan recovery. |
+| [`control/policies/`](control/policies/README.md) | Batas anggaran, rubrik kualitas, dan keputusan pengiriman. |
+| [`control/database/`](control/database/README.md) | Penyimpanan checkpoint serta event SQLite, dan cara memulihkannya. |
+| [`control/adapters/`](control/adapters/README.md) | Simulasi lokal, jalur Hermes, Telegram, dan interface transport MakeFun. |
+| [`control/tests/`](control/tests/README.md) | Pengujian feedback loop, restart, dan receipt. |
+| [`rooms/`](rooms/README.md) | File kerja per bounty. Buka [contoh](rooms/example-bounty/README.md) untuk menelusuri satu pekerjaan utuh. |
+
+Saat mengaudit room, baca `brief.md` dan `execution.json` terlebih dahulu. Lanjutkan ke `deliverables/`, `evidence/`, dan `reviews/` untuk menemukan dasar keputusan. Periksa `submission.json`, `receipt.json`, dan `logs/` untuk mengikuti pengiriman serta hasilnya.
+
+## Lima peran, satu eksekusi aktif
+
+![Runtime berurutan. Scout, Research, Executor, Review, dan Submitter berjalan bergantian. Satu worker aktif per workspace dan seluruh tahap memakai checkpoint yang sama.](docs/images/sequential-runtime.svg)
+
+Kelima agent adalah **lima peran logis**. Satu workspace menjalankan paling banyak satu worker aktif pada satu waktu. Ini cocok untuk VPS dengan RAM terbatas. Hermes bisa dipanggil bergantian dengan instruksi peran, skill relevan, dan artefak tahap sebelumnya. Pada mode live, tindakan kirim dan pencarian receipt diteruskan ke transport MakeFun yang dikonfigurasi.
+
+Kalau Review meminta revisi, giliran berpindah ke Executor lalu kembali ke Review. SQLite menyimpan posisi keduanya. Telegram atau CLI bisa dipakai operator untuk melihat status dan membuka checkpoint yang membutuhkan keputusan. [Runtime dan kontrol operator](control/adapters/README.md)
+
+## Coba simulasi lokal
+
+Dari akar checkout, jalankan dengan Python 3.11+ pada macOS atau Linux.
 
 ```sh
 python3 -m venv .venv
@@ -55,36 +210,6 @@ python -m control.cli --workspace .runtime/demo run
 python -m control.cli --workspace .runtime/demo status example-bounty
 ```
 
-Perintah `discover` memuat peluang contoh melalui Scout lokal. Jika sudah punya salinan peluang sesuai kontrak, gunakan `add PATH` sebagai jalur masuk. `run` memproses tahap yang siap hingga antrean idle. `tick` maju satu tahap dan cocok untuk memeriksa hasil di sela-sela pekerjaan. Gunakan workspace demo yang sama untuk melanjutkan. Pilih direktori baru untuk mengulang dari awal.
+Buka `.runtime/demo/rooms/example-bounty/` untuk melihat halaman hasil revisi, dua laporan review, dan receipt fiktif. Contoh berhenti di `AWAITING_RESULT`. Kamu bisa mencatat hasil simulasi dengan `python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"`.
 
-Lihat `.runtime/demo/rooms/example-bounty/` untuk brief, landing page, dua laporan review, dan receipt. Percobaan pertama mendapat **81,5**. Percobaan kedua memperbaiki interaksi dan mendapat **91,75**. Room berhenti di `AWAITING_RESULT`. Untuk menjalankan penutupan contoh, catat hasil fiktif berikut.
-
-```sh
-python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"
-```
-
-## Bagaimana kualitas dan pengiriman dikendalikan
-
-- **Persyaratan wajib diperiksa sebelum skor.** Bounty yang mewajibkan transkrip perlu bukti transkrip. Bobot kualitas bisa diubah di [`quality.json`](control/policies/quality.json) dan totalnya harus 100%. Skor mock judging adalah perkiraan berdasarkan bukti yang tersedia.
-- **Revisi memiliki batas.** Kebijakan awal memberi maksimal tiga revisi setelah pekerjaan pertama, dengan batas waktu 75 menit dan batas biaya tambahan US$0. Setelah batas habis, kandidat yang belum lolos berhenti sebelum pengiriman. [Kebijakan](control/policies/README.md)
-- **Kandidat dikunci sebelum pengiriman.** Hash artefak dan bukti dicocokkan dengan review. Orchestrator menyimpan intent sebelum memberi Submitter satu kesempatan mengirim. Jika hasilnya tidak pasti, Orchestrator hanya menjalankan pencarian receipt untuk intent tersebut. [Rekonsiliasi](control/orchestrator/README.md#intent-dan-rekonsiliasi)
-- **Satu worker berjalan per workspace.** Hermes dapat menjalankan peran yang berbeda secara bergantian. Checkpoint dan event tersimpan di SQLite. Saat proses baru dibuka pada workspace yang sama, Orchestrator membaca tahap serta jadwal yang masih berlaku.
-
-## Peta folder
-
-| Folder | Isi dan sumber yang perlu dibaca |
-| --- | --- |
-| [`control/`](control/README.md) | Entry point, aturan handoff, dan panduan operasi. |
-| [`control/agents/`](control/agents/README.md) | Lima kontrak peran dengan masukan, batas tulis, dan kondisi selesai. |
-| [`control/skills/`](control/skills/README.md) | Delapan kelompok prosedur reusable dalam format `SKILL.md`. |
-| [`control/contracts/`](control/contracts/README.md) | Skema untuk peluang, output worker, intent, receipt, dan kebijakan. |
-| [`control/orchestrator/`](control/orchestrator/README.md) | FSM, scheduler, dispatcher, retry, recovery, dan verifikasi berkas. |
-| [`control/policies/`](control/policies/README.md) | Batas biaya dan waktu, rubrik kualitas, serta mode pengiriman. |
-| [`control/database/`](control/database/README.md) | Penyimpanan SQLite dan event. |
-| [`control/adapters/`](control/adapters/README.md) | Fixture offline, wrapper Hermes, interface Telegram, dan kontrak memasang transport. |
-| [`control/tests/`](control/tests/README.md) | Skenario pemeriksaan loop, recovery, dan pengiriman. |
-| [`rooms/`](rooms/README.md) | Workspace tiap bounty dan [contoh alur lengkap](rooms/example-bounty/README.md). |
-
-## Pemeriksaan
-
-Dari akar checkout jalankan `python -m unittest discover -s control/tests -v`. Untuk meninjau room, cocokkan `brief.md`, `execution.json`, review terakhir, dan intent berdasarkan hash. Saat perlu campur tangan, gunakan CLI atau perintah Telegram yang mengarah ke CLI yang sama. Petunjuk bagi AI ada di [`AGENTS.md`](AGENTS.md).
+Simulasi berjalan offline setelah dependensi terpasang. Pengiriman live memerlukan runner, transport, dan akun MakeFun yang dikonfigurasi. [Panduan adapter](control/adapters/README.md)

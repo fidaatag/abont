@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" role="img" aria-labelledby="title description">
+<title id="title">Arsitektur MakeFun Control</title>
+<desc id="description">Workflow engine mengelola lima worker dan checkpoint. PASS menuju Submitter. REVISE kembali ke Executor. State tahapan disimpan di SQLite, dan room menyimpan karya serta bukti.</desc>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#74839b"/></marker>
+<marker id="revise" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#9d4b07"/></marker>
+<marker id="pass" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#106743"/></marker>
+</defs>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="959" height="649" rx="23" fill="#f6f8fc" stroke="#d8e1ed"/>
+<rect x="26" y="24" width="908" height="84" rx="16" fill="#23284d" stroke="none"/>
+<text x="48" y="60" font-size="27" font-weight="750" fill="#ffffff" text-anchor="start">Orchestrator / Workflow Engine</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#e0e4ff" text-anchor="start">State management   ·   Routing   ·   Retry   ·   Scheduling</text>
+<text x="907" y="68" font-size="17" font-weight="650" fill="#e0e4ff" text-anchor="end">MakeFun Control</text>
+<path d="M337 108 V131" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M804 108 V132" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<rect x="695" y="133" width="239" height="457" rx="15" fill="#edf2fa" stroke="#d8e1ed"/>
+<text x="714" y="164" font-size="21" font-weight="750" fill="#17243c" text-anchor="start">Shared persistent</text>
+<text x="714" y="189" font-size="21" font-weight="750" fill="#17243c" text-anchor="start">state</text>
+<text x="714" y="228" font-size="17" font-weight="725" fill="#503ab0" text-anchor="start">SQLite</text>
+<text x="714" y="252" font-size="15.5" font-weight="400" fill="#4c5f79" text-anchor="start">Checkpoint dan status</text>
+<text x="714" y="275" font-size="15.5" font-weight="400" fill="#4c5f79" text-anchor="start">Jadwal dan keputusan</text>
+<path d="M714 302 H913" fill="none" stroke="#d8e1ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="714" y="332" font-size="17" font-weight="725" fill="#503ab0" text-anchor="start">Room per bounty</text>
+<text x="714" y="357" font-size="15.5" font-weight="400" fill="#4c5f79" text-anchor="start">Kontrak handoff</text>
+<text x="714" y="380" font-size="15.5" font-weight="400" fill="#4c5f79" text-anchor="start">Artefak dan bukti</text>
+<text x="714" y="403" font-size="15.5" font-weight="400" fill="#4c5f79" text-anchor="start">Log dan receipt</text>
+<path d="M714 435 H913" fill="none" stroke="#d8e1ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="714" y="468" font-size="16" font-weight="700" fill="#17243c" text-anchor="start">Dipakai di tiap tahap</text>
+<text x="714" y="494" font-size="14.5" font-weight="400" fill="#4c5f79" text-anchor="start">Baca masukan, simpan hasil,</text>
+<text x="714" y="516" font-size="14.5" font-weight="400" fill="#4c5f79" text-anchor="start">lanjut dari checkpoint.</text>
+<rect x="26" y="133" width="619" height="74" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="44" y="151" width="40" height="38" rx="9" fill="#eeeaff" stroke="none"/>
+<text x="64" y="175" font-size="15" font-weight="700" fill="#503ab0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">01</text>
+<text x="100" y="164" font-size="22" font-weight="725" fill="#17243c" text-anchor="start">Scout Agent</text>
+<text x="100" y="188" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Temukan dan saring peluang</text>
+<text x="624" y="175" font-size="15" font-weight="650" fill="#503ab0" text-anchor="end">Shortlist</text>
+<rect x="26" y="227" width="619" height="74" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="44" y="245" width="40" height="38" rx="9" fill="#eeeaff" stroke="none"/>
+<text x="64" y="269" font-size="15" font-weight="700" fill="#503ab0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">02</text>
+<text x="100" y="258" font-size="22" font-weight="725" fill="#17243c" text-anchor="start">Research Agent</text>
+<text x="100" y="282" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Tentukan syarat dan strategi</text>
+<text x="624" y="269" font-size="15" font-weight="650" fill="#503ab0" text-anchor="end">Brief + kriteria</text>
+<rect x="26" y="321" width="619" height="74" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="44" y="339" width="40" height="38" rx="9" fill="#eeeaff" stroke="none"/>
+<text x="64" y="363" font-size="15" font-weight="700" fill="#503ab0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">03</text>
+<text x="100" y="352" font-size="22" font-weight="725" fill="#17243c" text-anchor="start">Executor Agent</text>
+<text x="100" y="376" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Buat karya dan uji hasilnya</text>
+<text x="624" y="363" font-size="15" font-weight="650" fill="#503ab0" text-anchor="end">Karya + bukti</text>
+<rect x="26" y="415" width="619" height="74" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="44" y="433" width="40" height="38" rx="9" fill="#eeeaff" stroke="none"/>
+<text x="64" y="457" font-size="15" font-weight="700" fill="#503ab0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">04</text>
+<text x="100" y="446" font-size="22" font-weight="725" fill="#17243c" text-anchor="start">Review Agent</text>
+<text x="100" y="470" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Periksa syarat wajib dan nilai karya</text>
+<text x="624" y="457" font-size="15" font-weight="650" fill="#503ab0" text-anchor="end">Keputusan review</text>
+<rect x="26" y="515" width="619" height="74" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<rect x="44" y="533" width="40" height="38" rx="9" fill="#eeeaff" stroke="none"/>
+<text x="64" y="557" font-size="15" font-weight="700" fill="#503ab0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">05</text>
+<text x="100" y="546" font-size="22" font-weight="725" fill="#17243c" text-anchor="start">Submitter Agent</text>
+<text x="100" y="570" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Preflight, kirim, cocokkan penerimaan</text>
+<text x="624" y="557" font-size="15" font-weight="650" fill="#503ab0" text-anchor="end">Receipt</text>
+<path d="M337 207 V225" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M337 301 V319" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M337 395 V413" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M337 489 V513" fill="none" stroke="#106743" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#pass)"/>
+<text x="354" y="507" font-size="12.5" font-weight="750" fill="#106743" text-anchor="start">PASS</text>
+<path d="M645 449 H668 V358 H647" fill="none" stroke="#9d4b07" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#revise)"/>
+<text x="635" y="410" font-size="12.5" font-weight="750" fill="#9d4b07" text-anchor="end">REVISE</text>
+<text x="28" y="631" font-size="16" font-weight="400" fill="#4c5f79" text-anchor="start">Worker menyelesaikan satu tahap. Orchestrator menentukan tahap berikutnya.</text>
+</g>
+</svg>

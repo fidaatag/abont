@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" role="img" aria-labelledby="title description">
+<title id="title">Contoh budget eksekusi</title>
+<desc id="description">Tiga revisi masing-masing 15 menit ditambah 30 menit pengerjaan awal menghasilkan 75 menit, hingga empat review, dan pendapatan jika menang US$8 per jam.</desc>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="959" height="269" rx="23" fill="#f6f8fc" stroke="#d8e1ed"/>
+<text x="30" y="43" font-size="26" font-weight="750" fill="#17243c" text-anchor="start">Execution budget</text>
+<text x="30" y="75" font-size="17" font-weight="400" fill="#4c5f79" text-anchor="start">Hadiah US$10  ·  Biaya tambahan US$0  ·  Maksimal 3 revisi</text>
+<rect x="30" y="100" width="350" height="45" rx="8" fill="#5843ae" stroke="none"/>
+<text x="205.0" y="129" font-size="15.5" font-weight="700" fill="#ffffff" text-anchor="middle">Pengerjaan awal · 30 mnt</text>
+<rect x="389" y="100" width="174" height="45" rx="8" fill="#785ec8" stroke="none"/>
+<text x="476.0" y="129" font-size="15.5" font-weight="700" fill="#ffffff" text-anchor="middle">Revisi 1 · 15 mnt</text>
+<rect x="572" y="100" width="174" height="45" rx="8" fill="#624cb9" stroke="none"/>
+<text x="659.0" y="129" font-size="15.5" font-weight="700" fill="#ffffff" text-anchor="middle">Revisi 2 · 15 mnt</text>
+<rect x="755" y="100" width="174" height="45" rx="8" fill="#4b379d" stroke="none"/>
+<text x="842.0" y="129" font-size="15.5" font-weight="700" fill="#ffffff" text-anchor="middle">Revisi 3 · 15 mnt</text>
+<rect x="30" y="165" width="216" height="80" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="44" y="198" font-size="24" font-weight="750" fill="#17243c" text-anchor="start">75 menit</text>
+<text x="44" y="224" font-size="15" font-weight="400" fill="#4c5f79" text-anchor="start">Estimasi pengerjaan</text>
+<rect x="258" y="165" width="216" height="80" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="272" y="198" font-size="24" font-weight="750" fill="#17243c" text-anchor="start">4 siklus</text>
+<text x="272" y="224" font-size="15" font-weight="400" fill="#4c5f79" text-anchor="start">Maksimal review</text>
+<rect x="486" y="165" width="216" height="80" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="500" y="198" font-size="24" font-weight="750" fill="#17243c" text-anchor="start">US$10</text>
+<text x="500" y="224" font-size="15" font-weight="400" fill="#4c5f79" text-anchor="start">Bersih jika menang</text>
+<rect x="714" y="165" width="216" height="80" rx="12" fill="#ffffff" stroke="#d8e1ed"/>
+<text x="728" y="198" font-size="24" font-weight="750" fill="#17243c" text-anchor="start">US$8/jam</text>
+<text x="728" y="224" font-size="15" font-weight="400" fill="#4c5f79" text-anchor="start">Estimasi jika menang</text>
+</g>
+</svg>
