@@ -15,6 +15,8 @@ Agent mengembalikan envelope `payload` dan `cost_usd`. Orchestrator memvalidasi 
 
 ## Cara operasi
 
+Untuk memilih cara menjalankan stage, persetujuan, dan jadwal, buka [panduan penggunaan](../docs/penggunaan.md).
+
 Jalankan `python -m control.cli --help` dari akar checkout dengan environment Python yang sudah dipasang. Opsi global `--workspace`, `--policies`, dan `--worker` ditulis sebelum subcommand.
 
 | Perintah | Efek |

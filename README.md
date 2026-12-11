@@ -2,7 +2,7 @@
 
 **ABONT mengatur pekerjaan bounty MakeFun dari peluang pertama sampai receipt terverifikasi.** Bayangin kamu menemukan bounty membuat landing page. Scout menyaring peluangnya, Research menentukan strategi, Executor membuat karya, Review mengujinya seperti juri, lalu Submitter menangani pengiriman. Kalau hasilnya perlu revisi, Orchestrator mengembalikannya ke Executor dengan catatan yang jelas dan batas pengerjaan yang tersisa.
 
-[Arsitektur](#arsitektur-makefun-control) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Coba lokal](#coba-simulasi-lokal)
+[Arsitektur](#arsitektur-makefun-control) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal)
 
 ## Arsitektur MakeFun Control
 
@@ -195,6 +195,16 @@ Saat mengaudit room, baca `brief.md` dan `execution.json` terlebih dahulu. Lanju
 Kelima agent adalah **lima peran logis**. Satu workspace menjalankan paling banyak satu worker aktif pada satu waktu. Ini cocok untuk VPS dengan RAM terbatas. Hermes bisa dipanggil bergantian dengan instruksi peran, skill relevan, dan artefak tahap sebelumnya. Pada mode live, tindakan kirim dan pencarian receipt diteruskan ke transport MakeFun yang dikonfigurasi.
 
 Kalau Review meminta revisi, giliran berpindah ke Executor lalu kembali ke Review. SQLite menyimpan posisi keduanya. Telegram atau CLI bisa dipakai operator untuk melihat status dan membuka checkpoint yang membutuhkan keputusan. [Runtime dan kontrol operator](control/adapters/README.md)
+
+## Cara pakai ABONT
+
+| Cara pakai | Kendali yang kamu pegang |
+| --- | --- |
+| **Manual** | Pakai `tick` untuk maju satu tahap. Periksa brief, bukti, dan review sebelum melanjutkan. |
+| **Semi-otomatis** | Pakai `run` untuk mendispatch agent. Pada live dengan `per-room`, kamu menyetujui kandidat lewat hash sebelum submit. |
+| **Hands-off** | Scheduler menjalankan discovery dan antrean. Pada live dengan `policy`, izin awal menggantikan approval per bounty pada jalur normal sampai receipt. |
+
+Ketiga cara bisa dipelajari lewat simulasi lokal. Panduan penggunaan menjelaskan langkah tiap mode, arti checkpoint, dan syarat untuk memakai akun MakeFun live. [Panduan manual, semi-otomatis, dan hands-off](docs/penggunaan.md)
 
 ## Coba simulasi lokal
 
