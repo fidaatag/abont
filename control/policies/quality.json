@@ -1,0 +1,11 @@
+{
+  "minimum_quality_score": 85,
+  "weights": {
+    "requirement_compliance": 30,
+    "functional_quality": 20,
+    "creativity_originality": 20,
+    "visual_presentation": 15,
+    "competitive_advantage": 10,
+    "submission_readiness": 5
+  }
+}

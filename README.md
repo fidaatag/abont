@@ -1,92 +1,90 @@
-# ABONT
+# ABONT · MakeFun Control
 
-ABONT adalah repo panduan kerja untuk mengerjakan tugas proyek bersama AI. Ubah brief menjadi kriteria yang bisa diuji, kerjakan hasilnya di ruang kerja khusus, lalu minta Reviewer memeriksa revisi yang akan kamu serahkan. Catatan tiap tahap membantu orang atau agent lain melanjutkan pekerjaan tanpa harus membaca ulang seluruh chat.
+ABONT mengatur pekerjaan bounty MakeFun dari penemuan peluang sampai hasil akhirnya tercatat. **Scout** menyaring peluang, **Research** menyusun strategi dan kriteria, **Executor** membuat karya, **Review** menguji kualitas, dan **Submitter** memastikan paket yang sudah disetujui mendapat receipt. Orchestrator menentukan kapan tiap peran bekerja dan menyimpan posisi terakhir di SQLite.
 
-Versi awal menyediakan dokumentasi, tiga profil agent, enam skill, template room, dan satu contoh lokal yang bisa dijalankan. Kamu bisa menjalankan alurnya sendiri atau meminta Codex membantu satu tahap. Keputusan pengiriman ada pada pemilik pekerjaan.
+Versi ini bisa dijalankan lokal tanpa akun MakeFun. Simulasi membuat sebuah landing page, menjalankan feedback loop, dan mencatat receipt fiktif. Untuk penggunaan nyata, tersedia adapter Hermes dan Telegram serta kontrak untuk transport MakeFun. Transport MakeFun yang terhubung ke akun perlu dipasang terpisah.
 
-## Mulai dari sini
+## Cara membaca repo
 
-| Tujuanmu | Buka |
+| Kebutuhanmu | Buka |
 | --- | --- |
-| Mau mencoba alur kerja tanpa memakai brief sungguhan | [Contoh catatan rilis](examples/release-notes/README.md) |
-| Sudah punya tugas yang ingin dikerjakan | [Buat room pertama](#buat-room-pertama) |
-| Baru masuk sebagai AI atau mengambil alih pekerjaan | [Instruksi repo](AGENTS.md), lalu `README.md` dan `AGENTS.md` di room yang dipilih |
-| Mau memahami alur, status, dan handoff | [Siklus kerja](docs/lifecycle.md) dan [pemeriksaan ulang](docs/audit.md) |
-| Mau menulis skill atau agent baru | [Panduan penulisan](docs/authoring.md) |
+| Mau melihat sistem bekerja | [Coba simulasi](#coba-simulasi) |
+| Mau memahami alur dan status | [Orchestrator](control/orchestrator/README.md) dan [siklus kerja](control/README.md) |
+| Mau menulis atau menjalankan satu peran | [Agent](control/agents/README.md) dan [skill](control/skills/README.md) |
+| Mau cek handoff atau melacak keputusan | [Kontrak JSON](control/contracts/README.md) dan [isi room](rooms/README.md) |
+| Mau memasang Hermes, Telegram, atau transport MakeFun | [Adapter operasional](control/adapters/README.md) |
+| Mau melanjutkan setelah restart | [SQLite dan pemulihan](control/database/README.md) |
 
-## Cara kerjanya
+## Alur satu bounty
 
 ```mermaid
 flowchart TD
-    A["Brief dan sumber"] --> B["Analyst menulis kriteria dan rencana"]
-    B --> C["Executor membuat artefak dan menjalankan cek"]
-    C --> D{"Keputusan Reviewer"}
-    D -->|REVISE| C
-    D -->|BLOCKED| E["Catat hambatan dan syarat lanjut"]
-    D -->|PASS| F["Pemilik memutuskan pengiriman"]
-    F -->|Dikirim| G["Simpan bukti penerimaan"]
+    A["Scout · shortlist"] --> B["Research · strategi dan brief"]
+    B --> C["Executor · karya dan bukti"]
+    C --> D{"Review · syarat wajib dan skor"}
+    D -->|REVISE dengan anggaran tersisa| C
+    D -->|BLOCKED atau batas tercapai| H["Simpan alasan dan hentikan tahap"]
+    D -->|PASS| E["Submitter · preflight dan intent"]
+    E --> F{"Receipt cocok?"}
+    F -->|Belum pasti| G["Rekonsiliasi · baca status provider"]
+    G --> F
+    F -->|Ya| I["Simpan receipt dan tunggu hasil"]
 ```
 
-| Peran | Pekerjaan | Hasil yang diserahkan |
+Kelima peran bertukar **file dan data terstruktur**. Research menggunakan sumber dan estimasi dari Scout. Executor menerima brief dengan kriteria yang dapat diuji. Reviewer memperoleh kandidat dan bukti untuk revisi yang persis sama. Setelah menyimpan hasil yang valid, worker selesai. Orchestrator yang membaca hasil, memilih transisi, dan menjadwalkan langkah berikutnya.
+
+| Peran | Yang diperiksa atau dikerjakan | Handoff utama |
 | --- | --- | --- |
-| [Analyst](agents/analyst.md) | Membaca sumber, merumuskan kriteria penerimaan, dan merancang cara mengeceknya | Brief yang bisa ditelusuri dan rencana siap dikerjakan |
-| [Executor](agents/executor.md) | Mengerjakan rencana, menjalankan cek, dan mencatat revisi yang diuji | Artefak, identitas revisi, dan bukti |
-| [Reviewer](agents/reviewer.md) | Memeriksa hasil terhadap brief, termasuk cek yang masih belum dijalankan | Keputusan `PASS`, `REVISE`, atau `BLOCKED` |
-| Pemilik pekerjaan | Menentukan prioritas, menjawab hambatan yang mengubah lingkup, dan memutuskan pengiriman | Keputusan dan bukti penerimaan bila ada |
+| [Scout](control/agents/scout.md) | Sumber peluang, hadiah, tenggat, biaya, dan kelayakan | `scout.json` berisi shortlist |
+| [Research](control/agents/research.md) | Persyaratan, kompetisi yang bisa diverifikasi, strategi, dan cara menguji hasil | `research.json` dan `brief.md` |
+| [Executor](control/agents/executor.md) | Pembuatan atau revisi karya, pengujian, dan bukti | `deliverables/`, `evidence/`, dan `execution.json` |
+| [Review](control/agents/reviewer.md) | Syarat wajib, mock judging, benchmark yang tersedia, dan rencana revisi | `reviews/review-NNN.json` |
+| [Submitter](control/agents/submitter.md) | Preflight, pengemasan, pengiriman versi yang disetujui, dan pencocokan receipt | `submission.json` berisi intent, lalu `receipt.json` saat terverifikasi |
 
-**Agent** memegang tanggung jawab satu tahap. **Skill** berisi prosedur yang bisa dipakai oleh beberapa peran. **Room** menyimpan brief, artefak, bukti, dan keputusan untuk satu tugas. Contoh sederhananya, Executor dan Reviewer sama-sama memakai skill verifikasi. Masing-masing mencatat cek yang benar-benar ia jalankan.
+## Coba simulasi
 
-## Peta repo
+Butuh Git, Python 3.11+, dan akses baca repo. Setelah checkout, jalankan perintah ini dari akar repo di macOS atau Linux.
 
-| Folder | Isi dan kapan diperiksa |
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+
+python -m control.cli --workspace .runtime/demo discover
+python -m control.cli --workspace .runtime/demo run
+python -m control.cli --workspace .runtime/demo status example-bounty
+```
+
+Perintah `discover` memuat peluang contoh melalui Scout lokal. Jika sudah punya salinan peluang sesuai kontrak, gunakan `add PATH` sebagai jalur masuk. `run` memproses tahap yang siap hingga antrean idle. `tick` maju satu tahap dan cocok untuk memeriksa hasil di sela-sela pekerjaan. Gunakan workspace demo yang sama untuk melanjutkan. Pilih direktori baru untuk mengulang dari awal.
+
+Lihat `.runtime/demo/rooms/example-bounty/` untuk brief, landing page, dua laporan review, dan receipt. Percobaan pertama mendapat **81,5**. Percobaan kedua memperbaiki interaksi dan mendapat **91,75**. Room berhenti di `AWAITING_RESULT`. Untuk menjalankan penutupan contoh, catat hasil fiktif berikut.
+
+```sh
+python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"
+```
+
+## Bagaimana kualitas dan pengiriman dikendalikan
+
+- **Persyaratan wajib diperiksa sebelum skor.** Bounty yang mewajibkan transkrip perlu bukti transkrip. Bobot kualitas bisa diubah di [`quality.json`](control/policies/quality.json) dan totalnya harus 100%. Skor mock judging adalah perkiraan berdasarkan bukti yang tersedia.
+- **Revisi memiliki batas.** Kebijakan awal memberi maksimal tiga revisi setelah pekerjaan pertama, dengan batas waktu 75 menit dan batas biaya tambahan US$0. Setelah batas habis, kandidat yang belum lolos berhenti sebelum pengiriman. [Kebijakan](control/policies/README.md)
+- **Kandidat dikunci sebelum pengiriman.** Hash artefak dan bukti dicocokkan dengan review. Orchestrator menyimpan intent sebelum memberi Submitter satu kesempatan mengirim. Jika hasilnya tidak pasti, Orchestrator hanya menjalankan pencarian receipt untuk intent tersebut. [Rekonsiliasi](control/orchestrator/README.md#intent-dan-rekonsiliasi)
+- **Satu worker berjalan per workspace.** Hermes dapat menjalankan peran yang berbeda secara bergantian. Checkpoint dan event tersimpan di SQLite. Saat proses baru dibuka pada workspace yang sama, Orchestrator membaca tahap serta jadwal yang masih berlaku.
+
+## Peta folder
+
+| Folder | Isi dan sumber yang perlu dibaca |
 | --- | --- |
-| [`agents/`](agents/README.md) | Panduan Analyst, Executor, dan Reviewer. Baca untuk menjalankan peran secara manual atau meninjau kontraknya. |
-| [`.agents/`](.agents/README.md) | Lokasi sumber skill tingkat repo. Indeks di [`.agents/skills/`](.agents/skills/README.md) membantu memilih skill berdasarkan tugas. |
-| [`.codex/`](.codex/README.md) | Integrasi opsional untuk Codex. [`.codex/agents/`](.codex/agents/README.md) menyimpan profil yang merujuk ke panduan di `agents/`. |
-| [`docs/`](docs/README.md) | Arsitektur, transisi status, prinsip pemeriksaan, dan pedoman pemeliharaan dokumentasi. |
-| [`templates/`](templates/README.md) | [Template room](templates/room/README.md) beserta petunjuk, file tahap, dan direktori artefak. Salin untuk setiap tugas baru. |
-| [`examples/`](examples/README.md) | Contoh fiktif lengkap dengan input, artefak yang bisa dijalankan, bukti cek, dan contoh keputusan. |
+| [`control/`](control/README.md) | Entry point, aturan handoff, dan panduan operasi. |
+| [`control/agents/`](control/agents/README.md) | Lima kontrak peran dengan masukan, batas tulis, dan kondisi selesai. |
+| [`control/skills/`](control/skills/README.md) | Delapan kelompok prosedur reusable dalam format `SKILL.md`. |
+| [`control/contracts/`](control/contracts/README.md) | Skema untuk peluang, output worker, intent, receipt, dan kebijakan. |
+| [`control/orchestrator/`](control/orchestrator/README.md) | FSM, scheduler, dispatcher, retry, recovery, dan verifikasi berkas. |
+| [`control/policies/`](control/policies/README.md) | Batas biaya dan waktu, rubrik kualitas, serta mode pengiriman. |
+| [`control/database/`](control/database/README.md) | Penyimpanan SQLite dan event. |
+| [`control/adapters/`](control/adapters/README.md) | Fixture offline, wrapper Hermes, interface Telegram, dan kontrak memasang transport. |
+| [`control/tests/`](control/tests/README.md) | Skenario pemeriksaan loop, recovery, dan pengiriman. |
+| [`rooms/`](rooms/README.md) | Workspace tiap bounty dan [contoh alur lengkap](rooms/example-bounty/README.md). |
 
-Repo melacak panduan dan contoh. Secara default, room kerja dibuat sebagai direktori lokal di luar checkout agar setiap tugas dapat memiliki riwayat Git sendiri. [Panduan arsitektur](docs/architecture.md) menjelaskan batas antara keduanya.
+## Pemeriksaan
 
-## Buat room pertama
-
-Butuh akses baca repo, Git, dan editor teks. Jika kamu baru pertama kali membuka ABONT, ambil checkout dengan akun GitHub yang punya akses.
-
-```sh
-git clone https://github.com/fidaatag/abont.git
-cd abont
-```
-
-Jalankan perintah berikut dari akar checkout pada shell macOS atau Linux.
-
-```sh
-room=../abont-rooms/catatan-rilis
-mkdir -p ../abont-rooms
-mkdir "$room" && cp -R templates/room/. "$room/" && git -C "$room" init
-```
-
-Pilih slug yang menggambarkan tugas. `mkdir "$room"` akan berhenti jika room itu sudah ada. Buka room yang sudah ada untuk melanjutkan pekerjaan, atau pilih nama lain untuk tugas baru.
-
-1. Buka `README.md` di room. Isi nama tugas, lokasi checkout ABONT, dan status awal `DRAFT`.
-2. Isi `brief.md` dengan kebutuhan, sumber, output, dan batas. Gunakan ID seperti `AC-01` agar ceknya mudah dirujuk.
-3. Jalankan peran Analyst untuk mengisi `analysis.md`. Pindah ke pengerjaan ketika rencana mencakup kriteria wajib dan hambatan penting sudah jelas.
-4. Jalankan peran Executor untuk membuat artefak di `project/` serta mencatat revisi dan hasil cek di `work.md`.
-5. Minta Reviewer membaca brief dan memeriksa revisi yang sama. Catat hasilnya di `review.md`. Perbarui `delivery.md` ketika menyiapkan serah terima.
-
-### Pakai bersama Codex
-
-Buka Codex dari akar ABONT agar skill dan profil repo dapat ditemukan. Beri path absolut room serta tahap yang diinginkan. Gunakan path yang berada dalam akses workspace sesi itu.
-
-> Buka room `/path/ke/abont-rooms/catatan-rilis`. Baca README dan AGENTS di room, lalu gunakan peran Analyst untuk mengubah brief menjadi rencana. Tautkan setiap kriteria wajib ke satu cara pengecekan. Simpan hasil di analysis.md.
-
-Jika kamu ingin delegasi, minta Codex memanggil `abont_analyst`, `abont_executor`, atau `abont_reviewer` secara eksplisit. Kamu juga bisa meminta skill secara langsung, misalnya `$abont-verify-work` di Codex CLI. Dengan AI lain, berikan tautan atau isi file `AGENTS.md`, panduan peran, dan skill yang diperlukan. Lihat [pemetaan profil](.codex/agents/README.md) dan [indeks skill](.agents/skills/README.md).
-
-## Kapan pekerjaan siap diserahkan
-
-- Semua kriteria wajib memiliki hasil cek yang bisa ditelusuri.
-- Bukti dan keputusan Reviewer menunjuk revisi artefak yang sama.
-- `delivery.md` memuat tujuan, daftar berkas, dan keputusan pemilik.
-- Jika pengiriman sudah terjadi, bukti penerimaan atau status konfirmasinya tercatat.
-
-Untuk revisi setelah review, jalankan kembali cek yang terdampak dan minta Reviewer menilai revisi baru. Untuk hasil pengiriman yang belum jelas, periksa bukti penerimaan sebelum mempertimbangkan pengiriman ulang. [Panduan pemeriksaan ulang](docs/audit.md) memuat langkahnya.
+Dari akar checkout jalankan `python -m unittest discover -s control/tests -v`. Untuk meninjau room, cocokkan `brief.md`, `execution.json`, review terakhir, dan intent berdasarkan hash. Saat perlu campur tangan, gunakan CLI atau perintah Telegram yang mengarah ke CLI yang sama. Petunjuk bagi AI ada di [`AGENTS.md`](AGENTS.md).

@@ -1,0 +1,16 @@
+{"at": "2026-12-11T07:46:40.960502+00:00", "status": "DISCOVERED", "detail": "Opportunity registered"}
+{"at": "2026-12-11T07:46:41.197825+00:00", "status": "RESEARCHING", "detail": "Sourced synthetic opportunity with zero execution cost"}
+{"at": "2026-12-11T07:46:41.309819+00:00", "status": "PLANNED", "detail": "Local HTML with one accessible interaction is feasible"}
+{"at": "2026-12-11T07:46:41.334773+00:00", "status": "EXECUTING", "detail": "Execution attempt queued"}
+{"at": "2026-12-11T07:46:41.494186+00:00", "status": "REVIEWING", "detail": "Candidate and file manifest captured"}
+{"at": "2026-12-11T07:46:41.628642+00:00", "status": "REVISION_REQUIRED", "detail": "Quality gate requests targeted revision"}
+{"at": "2026-12-11T07:46:41.669463+00:00", "status": "EXECUTING", "detail": "Execution attempt queued"}
+{"at": "2026-12-11T07:46:41.802672+00:00", "status": "REVIEWING", "detail": "Candidate and file manifest captured"}
+{"at": "2026-12-11T07:46:41.968860+00:00", "status": "APPROVED", "detail": "Hard requirements and minimum score passed"}
+{"at": "2026-12-11T07:46:41.995820+00:00", "status": "SUBMITTING", "detail": "Submission intent persisted"}
+{"at": "2026-12-11T07:46:42.021851+00:00", "status": "RECONCILING", "detail": "Submit call reserved durably before dispatch"}
+{"at": "2026-12-11T07:46:42.137700+00:00", "status": "RECONCILING", "detail": "Submission receipt is pending"}
+{"at": "2026-12-11T07:46:42.177548+00:00", "status": "RECONCILING", "detail": "Receipt lookup reserved"}
+{"at": "2026-12-11T07:46:42.303186+00:00", "status": "SUBMITTED", "detail": "Receipt verified for the persisted intent"}
+{"at": "2026-12-11T07:46:42.336378+00:00", "status": "AWAITING_RESULT", "detail": "Receipt stored, awaiting the final bounty result"}
+{"at": "2026-12-11T07:46:42.495470+00:00", "status": "COMPLETED", "detail": "Final bounty result recorded"}

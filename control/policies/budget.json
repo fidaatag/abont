@@ -1,0 +1,11 @@
+{
+  "max_revisions": 3,
+  "max_execution_time_minutes": 75,
+  "max_cost_usd": 0,
+  "deadline_buffer_minutes": 10,
+  "worker_timeout_seconds": 120,
+  "max_attempts_per_stage": 3,
+  "retry_initial_seconds": 15,
+  "reconciliation_interval_seconds": 60,
+  "max_reconciliation_checks": 5
+}

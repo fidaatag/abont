@@ -1,0 +1,107 @@
+"""Command-line entry point for MakeFun Control."""
+
+import argparse
+import json
+import shlex
+import sys
+from pathlib import Path
+
+from control.database.store import Store
+from control.orchestrator.contracts import CONTROL, canonical_sha
+from control.orchestrator.dispatcher import Dispatcher, workspace_lock
+from control.orchestrator.engine import Engine, read_policies
+
+
+def parser():
+    options = argparse.ArgumentParser(description="Sequential MakeFun Control workflow engine")
+    options.add_argument("--workspace", type=Path, default=Path.cwd())
+    options.add_argument("--policies", type=Path, default=CONTROL / "policies")
+    options.add_argument("--worker", help="Trusted worker command. Defaults to the simulated fixture.")
+    commands = options.add_subparsers(dest="action", required=True)
+    add = commands.add_parser("add", help="Register a sourced opportunity")
+    add.add_argument("opportunity", type=Path)
+    commands.add_parser("discover", help="Import sourced entries from the Scout adapter")
+    tick = commands.add_parser("tick", help="Advance one eligible state or worker")
+    tick.add_argument("bounty_id", nargs="?")
+    run = commands.add_parser("run", help="Advance until idle or the step limit")
+    run.add_argument("--max-steps", type=int, default=50)
+    status = commands.add_parser("status", help="Show durable state")
+    status.add_argument("bounty_id", nargs="?")
+    for action in ("repair-files", "resume"):
+        command = commands.add_parser(action)
+        command.add_argument("bounty_id")
+    approve = commands.add_parser("authorize")
+    approve.add_argument("bounty_id")
+    approve.add_argument("sha256")
+    final = commands.add_parser("result")
+    final.add_argument("bounty_id")
+    final.add_argument("outcome", choices=["WON", "LOST", "CANCELLED"])
+    final.add_argument("--source", required=True)
+    return options
+
+
+def summary(room):
+    keys = ("bounty_id", "status", "attempt", "cost_usd", "mode")
+    result = {key: room[key] for key in keys}
+    result["not_before"] = room.get("not_before")
+    if room.get("execution"):
+        result["execution_sha256"] = canonical_sha(room["execution"])
+    return result
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    workspace = args.workspace.resolve()
+    try:
+        policies = read_policies(args.policies.resolve())
+        if args.action == "run" and args.max_steps < 1:
+            raise ValueError("--max-steps must be at least one")
+        if args.action in {"discover", "tick", "run"} and policies[2]["mode"] == "live" and not args.worker:
+            raise ValueError("live mode requires an explicitly configured worker command")
+        command = args.worker or shlex.join([sys.executable, "-m", "control.adapters.fixture"])
+        with workspace_lock(workspace) as lock_fd:
+            store = Store(workspace / "control/database/control.sqlite")
+            try:
+                engine = Engine(workspace, store, Dispatcher(command, policies[0]["worker_timeout_seconds"],
+                                                            lock_fd), policies)
+                output = perform(engine, args)
+            finally:
+                store.close()
+        print(json.dumps(output, ensure_ascii=False, indent=2))
+        return 0
+    except (OSError, ValueError) as exc:
+        print(f"control: {exc}", file=sys.stderr)
+        return 2
+
+
+def perform(engine, args):
+    if args.action == "add":
+        return summary(engine.add(json.loads(args.opportunity.read_text())))
+    if args.action == "status":
+        return (summary(engine.store.get(args.bounty_id)) if args.bounty_id else
+                [summary(room) for room in engine.store.all()])
+    if args.action == "discover":
+        return [summary(room) for room in engine.discover()]
+    if args.action == "tick":
+        room = engine.tick(args.bounty_id)
+        return summary(room) if room else {"status": "IDLE"}
+    if args.action == "run":
+        transitions = []
+        for _ in range(args.max_steps):
+            room = engine.tick()
+            if room is None:
+                break
+            transitions.append(summary(room))
+        return transitions
+    room = engine.store.get(args.bounty_id)
+    if args.action == "repair-files":
+        return summary(engine.sync(room))
+    if args.action == "authorize":
+        return summary(engine.authorize(room, args.sha256))
+    if args.action == "result":
+        return summary(engine.record_result(room, args.outcome, args.source))
+    return summary(engine.resume(room))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

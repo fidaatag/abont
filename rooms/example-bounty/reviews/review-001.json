@@ -1,0 +1,42 @@
+{
+  "bounty_id": "example-bounty",
+  "iteration": 1,
+  "execution_sha256": "6d54051099ce64c122609e5ad5abcccb6d17cbec053fae180c5c35dd98d0e4a2",
+  "scores": {
+    "requirement_compliance": 100,
+    "functional_quality": 85,
+    "creativity_originality": 65,
+    "visual_presentation": 70,
+    "competitive_advantage": 60,
+    "submission_readiness": 100
+  },
+  "hard_requirements": [
+    {
+      "id": "AC-01",
+      "status": "PASS",
+      "basis": "Synthetic fixture criterion passed"
+    },
+    {
+      "id": "AC-02",
+      "status": "PASS",
+      "basis": "Synthetic fixture criterion passed"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "HIGH",
+      "category": "creativity",
+      "problem": "The initial disclosure uses generic text",
+      "required_change": "Add a specific observation and narrative hook"
+    }
+  ],
+  "preserve": [
+    "Viewport declaration and native disclosure"
+  ],
+  "limitations": [
+    "Fixture scores simulate judging. No browser test or competitor evidence is claimed."
+  ],
+  "decision": "REVISE",
+  "score": 81.5,
+  "passing_score": 85
+}

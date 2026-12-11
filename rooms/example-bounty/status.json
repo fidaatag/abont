@@ -1,0 +1,14 @@
+{
+  "bounty_id": "example-bounty",
+  "status": "COMPLETED",
+  "attempt": 2,
+  "mode": "simulation",
+  "recorded_cost_usd": 0,
+  "not_before": null,
+  "resume_to": null,
+  "latest_event": {
+    "at": "2026-12-11T07:46:42.495470+00:00",
+    "status": "COMPLETED",
+    "detail": "Final bounty result recorded"
+  }
+}

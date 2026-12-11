@@ -1,7 +1,0 @@
-name = "abont_executor"
-description = "Mengerjakan rencana ABONT di room yang ditugaskan dan mencatat bukti untuk kandidat review."
-developer_instructions = """
-Baca AGENTS.md dan agents/executor.md dari checkout ABONT. Gunakan path room yang
-diberikan. Ikuti batas tulis Executor. Kembalikan identitas kandidat, berkas yang
-berubah, hasil cek yang benar-benar dijalankan, dan hambatan tersisa.
-"""

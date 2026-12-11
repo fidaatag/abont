@@ -1,0 +1,25 @@
+# Kontrak JSON
+
+Kontrak Draft 2020-12 mendefinisikan hubungan antar-role. Dispatcher membaca satu envelope input. Worker menulis satu JSON ke stdout dengan dua field `payload` dan `cost_usd`. Orchestrator memvalidasi kontrak dan aturan lintas file, lalu menyimpan hasilnya. Field yang tidak didefinisikan ditolak oleh sebagian besar skema objek.
+
+| Skema | Pemilik dan tujuan |
+| --- | --- |
+| [`opportunity.schema.json`](opportunity.schema.json) dan [`catalog.schema.json`](catalog.schema.json) | Satu peluang bersumber atau daftar impor yang dikembalikan Scout pada `discover`. |
+| [`scout.schema.json`](scout.schema.json) | Shortlist dengan reward, effort, persaingan, kelayakan, keputusan, dan alasan. Room menerima keputusan untuk satu ID aktif. |
+| [`research.schema.json`](research.schema.json) | Strategi, daftar syarat dengan sumber dan metode, acceptance criteria, markdown brief, dan kanal submission. |
+| [`execution.schema.json`](execution.schema.json) | Manifest artefak, SHA-256 bukti, cek yang dijalankan, dan nomor attempt. |
+| [`review.schema.json`](review.schema.json) | Satu keputusan untuk attempt yang sama, hard requirement, skor dimensi, isu, keterbatasan, dan bagian yang dipertahankan. |
+| [`intent.schema.json`](intent.schema.json) | Identitas yang ditulis Orchestrator, hash review dan eksekusi, tujuan, waktu, serta mode pengiriman. |
+| [`submission.schema.json`](submission.schema.json) dan [`receipt.schema.json`](receipt.schema.json) | Hasil adapter dan bukti penerimaan dengan binding yang sama seperti intent. |
+| [`budget.schema.json`](budget.schema.json), [`quality.schema.json`](quality.schema.json), dan [`submission-policy.schema.json`](submission-policy.schema.json) | Tipe dan nilai yang diterima untuk konfigurasi operator. |
+
+## Aturan lintas kontrak
+
+- `bounty_id` berupa slug huruf kecil, angka, dan tanda hubung. Room yang sama menggunakan ID itu hingga laporan hasil.
+- `decision` dicatat oleh worker. Status FSM ditentukan Orchestrator dari payload, anggaran, hash, dan posisi workflow.
+- `execution_sha256` adalah SHA-256 JSON UTF-8 dengan key diurutkan dan pemisah tanpa spasi. Setiap hash file di manifest berasal dari byte asli berkas. Seluruh isi `deliverables/` dan `evidence/` masuk manifest. Path relatif memakai garis miring.
+- Target review adalah satu laporan per nomor iterasi. Orchestrator mengisi skor agregat dan ambang yang berlaku. `hard_requirements` harus mencakup semua ID syarat tepat sekali.
+- Outcome `VERIFIED` harus memuat receipt dan mengikat nilai intent yang sama. `PENDING` dan `REJECTED` hanya melaporkan hasil dan alasan.
+- Waktu menggunakan RFC 3339 dengan zona waktu. Log mengikuti UTC dan berasal dari DB.
+
+Gunakan [contoh room](../../rooms/example-bounty/README.md) untuk melihat file yang terhubung satu sama lain. Ketika menambah field wajib, perbarui seluruh runner, default, dan contoh lama yang masih dipakai.

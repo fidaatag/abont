@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ABONT submission-policy",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "enum": [
+        "simulation",
+        "live"
+      ]
+    },
+    "live_approval": {
+      "enum": [
+        "per-room",
+        "policy"
+      ]
+    }
+  },
+  "required": [
+    "mode",
+    "live_approval"
+  ],
+  "additionalProperties": false
+}

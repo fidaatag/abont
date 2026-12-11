@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ABONT review",
+  "type": "object",
+  "properties": {
+    "bounty_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "execution_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "hard_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "BLOCKED"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "basis"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "requirement_compliance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "functional_quality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "creativity_originality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "visual_presentation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "competitive_advantage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "submission_readiness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "requirement_compliance",
+        "functional_quality",
+        "creativity_originality",
+        "visual_presentation",
+        "competitive_advantage",
+        "submission_readiness"
+      ],
+      "additionalProperties": false
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_change": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "severity",
+          "category",
+          "problem",
+          "required_change"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "preserve": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "decision": {
+      "enum": [
+        "PASS",
+        "REVISE",
+        "BLOCKED"
+      ]
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "passing_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "bounty_id",
+    "iteration",
+    "execution_sha256",
+    "hard_requirements",
+    "scores",
+    "issues",
+    "preserve",
+    "limitations",
+    "decision"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "opportunities": [
+    {
+      "bounty_id": "example-bounty",
+      "title": "Interactive Landing Page",
+      "source_url": "https://example.invalid/bounties/example-bounty",
+      "deadline_at": "2099-12-31T23:59:00Z",
+      "reward_usd": 10,
+      "competition_count": null,
+      "estimated_effort_minutes": 45,
+      "estimated_cost_usd": 0,
+      "feasibility_score": 90,
+      "required_capabilities": [
+        "development"
+      ],
+      "decision": "PROCEED",
+      "reason": "Sourced synthetic opportunity with zero execution cost"
+    }
+  ]
+}

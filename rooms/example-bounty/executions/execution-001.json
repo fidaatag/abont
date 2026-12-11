@@ -1,0 +1,30 @@
+{
+  "bounty_id": "example-bounty",
+  "attempt": 1,
+  "artifacts": [
+    {
+      "path": "deliverables/index.html",
+      "sha256": "7496f600814d8ee38c93db58298b960c0da2c4f605a9bd50c0501e0dfb79301d"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "evidence/markup.txt",
+      "sha256": "061c04455cd5375f86292d7b133c78d4f2eec20cf7bf1a5acbcb93deffebf3d3",
+      "kind": "test"
+    }
+  ],
+  "checks": [
+    {
+      "criterion": "AC-01",
+      "status": "PASS",
+      "observed": "viewport declaration, native disclosure"
+    },
+    {
+      "criterion": "AC-02",
+      "status": "PASS",
+      "observed": "Static checks recorded in markup.txt"
+    }
+  ],
+  "summary": "Initial landing page"
+}

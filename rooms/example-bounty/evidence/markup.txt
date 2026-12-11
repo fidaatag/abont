@@ -1,0 +1,1 @@
+Static markup checks: viewport declaration, native disclosure

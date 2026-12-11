@@ -1,0 +1,31 @@
+{
+  "bounty_id": "example-bounty",
+  "decision": "PROCEED",
+  "reason": "Local HTML with one accessible interaction is feasible",
+  "strategy": "Use a native disclosure enhanced with a concrete story and a small-screen layout.",
+  "requirements": [
+    {
+      "id": "AC-01",
+      "description": "Interactive, mobile-friendly page",
+      "source": "https://example.invalid/bounties/example-bounty",
+      "method": "Inspect the viewport and native details control",
+      "kind": "artifact"
+    },
+    {
+      "id": "AC-02",
+      "description": "Provide test evidence",
+      "source": "https://example.invalid/bounties/example-bounty",
+      "method": "Check the evidence file identifies the markup checks",
+      "kind": "evidence"
+    }
+  ],
+  "acceptance_criteria": [
+    "Page contains a viewport declaration and keyboard-friendly disclosure.",
+    "Document the markup checks for the exact candidate."
+  ],
+  "brief": "# Execution brief · Observatorium malam\n\n## Tujuan\n\nBuat landing page fiktif yang mengajak pengunjung membuka catatan sebuah observasi malam. Pakai satu interaksi yang bisa dipakai langsung dari halaman.\n\n## Hasil dan batas\n\n- Simpan HTML mandiri di `deliverables/index.html`.\n- Gunakan kontrol disclosure bawaan dan layout yang beradaptasi pada layar kecil.\n- Biaya tambahan nol. Kompetitor dan leaderboard dalam latihan tidak tersedia.\n\n## Kriteria dan bukti\n\n| ID | Hasil | Cek |\n| --- | --- | --- |\n| AC-01 | Halaman memuat viewport dan kontrol disclosure. | Periksa markup kandidat. |\n| AC-02 | Bukti cek tersedia. | Cocokkan `evidence/markup.txt` dengan kandidat. |\n\nJalankan cek markup statis. Catat keterbatasan bila tidak ada cek browser. Kirim hasil hanya ke fixture lokal.\n",
+  "limitations": [
+    "Synthetic catalog. No competitor entries or leaderboard are accessible."
+  ],
+  "submission_channel": "fixture:interactive-landing-page"
+}

@@ -1,0 +1,9 @@
+{
+  "bounty_id": "example-bounty",
+  "execution_sha256": "708dafb9ed4e08b5c45490134eeaff9119357eb1d9f14143d423b32c6a6227a4",
+  "mode": "simulation",
+  "submission_channel": "fixture:interactive-landing-page",
+  "review_sha256": "897a9d3b627a22647c7f92249fd1f239ff6867a085cac2f9c21aebaf727c89c0",
+  "created_at": "2026-12-11T07:46:41.995608+00:00",
+  "intent_id": "dce138d6ea4d826fe20ce338558c166700c1fba1647ae4dc07368d532310015c"
+}

@@ -1,0 +1,30 @@
+{
+  "bounty_id": "example-bounty",
+  "attempt": 2,
+  "artifacts": [
+    {
+      "path": "deliverables/index.html",
+      "sha256": "03a13d3789ee71fb36dbbf9ef66a71705c907560bf84e3c7ec797e3c7d414ce1"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "evidence/markup.txt",
+      "sha256": "061c04455cd5375f86292d7b133c78d4f2eec20cf7bf1a5acbcb93deffebf3d3",
+      "kind": "test"
+    }
+  ],
+  "checks": [
+    {
+      "criterion": "AC-01",
+      "status": "PASS",
+      "observed": "viewport declaration, native disclosure"
+    },
+    {
+      "criterion": "AC-02",
+      "status": "PASS",
+      "observed": "Static checks recorded in markup.txt"
+    }
+  ],
+  "summary": "Specific story hook replacing generic interaction copy"
+}

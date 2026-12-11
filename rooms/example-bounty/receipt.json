@@ -1,0 +1,9 @@
+{
+  "bounty_id": "example-bounty",
+  "intent_id": "dce138d6ea4d826fe20ce338558c166700c1fba1647ae4dc07368d532310015c",
+  "execution_sha256": "708dafb9ed4e08b5c45490134eeaff9119357eb1d9f14143d423b32c6a6227a4",
+  "mode": "simulation",
+  "receipt_id": "sim-dce138d6ea4d",
+  "receipt_url": "https://example.invalid/receipts/dce138d6ea4d826fe20ce338558c166700c1fba1647ae4dc07368d532310015c",
+  "verified_at": "2026-12-11T07:46:42.287598+00:00"
+}

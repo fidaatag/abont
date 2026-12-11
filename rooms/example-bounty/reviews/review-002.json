@@ -1,0 +1,35 @@
+{
+  "bounty_id": "example-bounty",
+  "iteration": 2,
+  "execution_sha256": "708dafb9ed4e08b5c45490134eeaff9119357eb1d9f14143d423b32c6a6227a4",
+  "scores": {
+    "requirement_compliance": 100,
+    "functional_quality": 90,
+    "creativity_originality": 90,
+    "visual_presentation": 85,
+    "competitive_advantage": 80,
+    "submission_readiness": 100
+  },
+  "hard_requirements": [
+    {
+      "id": "AC-01",
+      "status": "PASS",
+      "basis": "Synthetic fixture criterion passed"
+    },
+    {
+      "id": "AC-02",
+      "status": "PASS",
+      "basis": "Synthetic fixture criterion passed"
+    }
+  ],
+  "issues": [],
+  "preserve": [
+    "Viewport declaration and native disclosure"
+  ],
+  "limitations": [
+    "Fixture scores simulate judging. No browser test or competitor evidence is claimed."
+  ],
+  "decision": "PASS",
+  "score": 91.75,
+  "passing_score": 85
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ABONT discovery catalog",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "bounty_id": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 80
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "source_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "deadline_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "reward_usd": {
+        "type": "number",
+        "minimum": 0
+      },
+      "summary": {
+        "type": "string",
+        "minLength": 1
+      },
+      "competition_count": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      }
+    },
+    "required": [
+      "bounty_id",
+      "title",
+      "source_url",
+      "deadline_at",
+      "reward_usd",
+      "summary",
+      "competition_count"
+    ],
+    "additionalProperties": false
+  },
+  "maxItems": 500
+}

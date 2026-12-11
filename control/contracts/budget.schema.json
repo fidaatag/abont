@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ABONT budget",
+  "type": "object",
+  "properties": {
+    "max_revisions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_execution_time_minutes": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "max_cost_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "deadline_buffer_minutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "worker_timeout_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "max_attempts_per_stage": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "retry_initial_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "reconciliation_interval_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "max_reconciliation_checks": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "max_revisions",
+    "max_execution_time_minutes",
+    "max_cost_usd",
+    "deadline_buffer_minutes",
+    "worker_timeout_seconds",
+    "max_attempts_per_stage",
+    "retry_initial_seconds",
+    "reconciliation_interval_seconds",
+    "max_reconciliation_checks"
+  ],
+  "additionalProperties": false
+}

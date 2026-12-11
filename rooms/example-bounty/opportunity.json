@@ -1,0 +1,9 @@
+{
+  "bounty_id": "example-bounty",
+  "title": "Interactive Landing Page",
+  "source_url": "https://example.invalid/bounties/example-bounty",
+  "deadline_at": "2099-12-31T23:59:00Z",
+  "reward_usd": 10,
+  "summary": "Create an original, mobile-friendly interactive landing page. Supply local test evidence.",
+  "competition_count": null
+}
