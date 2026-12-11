@@ -1,18 +1,26 @@
 # Panduan penggunaan ABONT
 
-Pilih seberapa banyak keputusan yang ingin kamu pegang. **Manual** berarti kamu memajukan satu tahap setiap kali siap. **Semi-otomatis** berarti Orchestrator menjalankan pekerjaan dan kamu menyetujui kandidat sebelum pengiriman live. **Hands-off** berarti kamu menentukan policy di awal dan proses berjalan tanpa persetujuan per bounty pada jalur normal.
+Pilih seberapa banyak keputusan yang ingin kamu pegang saat ABONT mengerjakan satu tugas.
 
-Derajat otomatisasi terpisah dari mode pengiriman. Kamu bisa menjalankan alur otomatis dengan `simulation` dan receipt fiktif. Mode `live` menggunakan akun dan transport MakeFun yang telah dikonfigurasi. Mode room disimpan saat peluang didaftarkan. Gunakan workspace berbeda untuk latihan, live dengan persetujuan, dan uji hands-off.
+- **Manual.** Kamu menjalankan satu tahap setiap kali siap. Setelah melihat hasilnya, kamu menentukan kapan lanjut.
+- **Semi-otomatis.** ABONT mengerjakan dan meninjau hasilnya. Kamu memeriksa kandidat yang lolos dan memberi persetujuan sebelum hasil dikirim.
+- **Hands-off.** Kamu menetapkan batas dan izin di awal. ABONT menjalankan pekerjaan yang memenuhi aturan itu tanpa meminta persetujuan untuk setiap tugas. Kamu turun tangan jika ada bagian yang terhambat atau hasil pengiriman belum bisa dipastikan.
 
-## Pilih cara menjalankan
+Untuk pekerjaan nyata pertama, semi-otomatis memberi kamu kesempatan memeriksa paket dan bukti penerimaan sebelum mempercayakan keputusan itu ke aturan otomatis.
 
-| Pilihan | Yang kamu lakukan | Yang ABONT jalankan | Kapan perlu tindakan operator |
-| --- | --- | --- | --- |
-| Manual | Pilih bounty, panggil `tick` per tahap, baca output, lalu putuskan kapan lanjut. | Maksimal satu transisi dan satu panggilan worker per `tick`. | Setiap kali hendak melanjutkan. Untuk live, kamu juga bisa tetap memakai persetujuan per room. |
-| Semi-otomatis | Pilih bounty atau katalog dan jalankan `run`. Di live, setujui hash kandidat yang diperiksa. | Scout hingga Review, feedback loop, lalu Submitter dan rekonsiliasi setelah approval. | Saat memilih pekerjaan, menyetujui kandidat live, atau membuka checkpoint yang terhambat. |
-| Hands-off | Siapkan sumber, jadwal, budget, rubrik, dan izin yang berlaku untuk satu workspace. | Dengan scheduler dan transport live yang terpasang, jalur normal bisa berjalan dari discovery sampai receipt tanpa persetujuan per room. | Saat ada kasus di luar policy atau bukti penerimaan tidak dapat dipastikan. Hasil akhir bounty saat ini dicatat lewat `result`. |
+## Latihan lokal dan pengiriman nyata
 
-Untuk bounty nyata pertama, mulai dengan **semi-otomatis**. Kamu bisa memeriksa apakah paket, bukti, dan receipt sudah benar sebelum memakai policy yang memberi izin di awal.
+Ketiga cara pakai di atas bisa dipelajari lewat latihan lokal. Kalau baru ingin memahami alurnya, mulai dengan **latihan lokal**. ABONT memakai tugas contoh dan memperagakan setiap tahap sampai pengiriman. Untuk **pengiriman nyata**, ABONT perlu terhubung ke layanan yang menerima hasil pekerjaan. Panduan ini memakai MakeFun sebagai contoh tujuan pengiriman.
+
+| Istilah di ABONT | Artinya |
+| --- | --- |
+| `simulation` | Mode yang memperagakan pengiriman. Pada latihan bawaan, data dan hasil contoh tersimpan di komputermu. |
+| `receipt` | Bukti bahwa layanan tujuan menerima hasil. Dalam latihan, ABONT membuat bukti penerimaan contoh agar kamu bisa melihat bentuknya, misalnya file `receipt.json` dengan ID berawalan `sim-`. |
+| `live` | Pengiriman sungguhan ke layanan yang dikonfigurasi. Untuk mengirim ke MakeFun, koneksi pengirimannya perlu dipasang dan diuji. |
+| **Akun MakeFun** | Akun pada layanan tujuan yang akan tercatat sebagai pengirim hasil. Kamu tidak memerlukan akun itu untuk latihan lokal. |
+| **Transport MakeFun** | Program penghubung yang dipanggil ABONT untuk mengirim paket ke MakeFun dan mencari bukti penerimaannya. Istilah ini muncul saat menyiapkan pengiriman nyata. |
+
+Gunakan workspace yang berbeda untuk latihan dan pengiriman nyata. ABONT menyimpan mode saat tugas didaftarkan, supaya riwayat dan bukti latihan tetap terpisah dari pekerjaan yang sungguhan.
 
 ## Persiapan bersama
 
@@ -52,7 +60,7 @@ python -m control.cli --workspace .runtime/semi run
 python -m control.cli --workspace .runtime/semi status example-bounty
 ```
 
-Alur fixture melewati dua percobaan dan mencapai `AWAITING_RESULT` dengan receipt fiktif. Approval per bounty bisa diuji pada mode live dengan runner dan transport yang sesuai.
+Latihan ini melewati dua percobaan dan mencapai `AWAITING_RESULT` dengan bukti penerimaan contoh. Saat terhubung ke layanan tujuan, kamu bisa meminta persetujuan per tugas sebelum pengiriman nyata.
 
 ### Saat sudah siap memakai transport live
 

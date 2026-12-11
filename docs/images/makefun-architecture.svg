@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" role="img" aria-labelledby="title description">
-<title id="title">Arsitektur MakeFun Control</title>
+<title id="title">Arsitektur ABONT</title>
 <desc id="description">Workflow engine mengelola lima worker dan checkpoint. PASS menuju Submitter. REVISE kembali ke Executor. State tahapan disimpan di SQLite, dan room menyimpan karya serta bukti.</desc>
 <defs>
 <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#74839b"/></marker>
@@ -11,7 +11,7 @@
 <rect x="26" y="24" width="908" height="84" rx="16" fill="#23284d" stroke="none"/>
 <text x="48" y="60" font-size="27" font-weight="750" fill="#ffffff" text-anchor="start">Orchestrator / Workflow Engine</text>
 <text x="48" y="88" font-size="17" font-weight="400" fill="#e0e4ff" text-anchor="start">State management   ·   Routing   ·   Retry   ·   Scheduling</text>
-<text x="907" y="68" font-size="17" font-weight="650" fill="#e0e4ff" text-anchor="end">MakeFun Control</text>
+<text x="907" y="68" font-size="17" font-weight="650" fill="#e0e4ff" text-anchor="end">ABONT</text>
 <path d="M337 108 V131" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M804 108 V132" fill="none" stroke="#74839b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
 <rect x="695" y="133" width="239" height="457" rx="15" fill="#edf2fa" stroke="#d8e1ed"/>

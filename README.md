@@ -1,10 +1,10 @@
-# ABONT · MakeFun Control
+# ABONT
 
-**ABONT mengatur pekerjaan bounty MakeFun dari peluang pertama sampai receipt terverifikasi.** Bayangin kamu menemukan bounty membuat landing page. Scout menyaring peluangnya, Research menentukan strategi, Executor membuat karya, Review mengujinya seperti juri, lalu Submitter menangani pengiriman. Kalau hasilnya perlu revisi, Orchestrator mengembalikannya ke Executor dengan catatan yang jelas dan batas pengerjaan yang tersisa.
+**ABONT mengatur alur kerja lima agent, dari memilih peluang sampai hasilnya siap diserahkan dan penerimaannya bisa diperiksa.** Bayangin kamu menemukan bounty membuat landing page. Scout menyaring peluangnya, Research menentukan strategi, Executor membuat karya, Review mengujinya seperti juri, lalu Submitter menangani pengiriman. Kalau hasilnya perlu revisi, Orchestrator mengembalikannya ke Executor dengan catatan yang jelas dan batas pengerjaan yang tersisa. Panduan ini memakai MakeFun sebagai contoh layanan tujuan.
 
-[Arsitektur](#arsitektur-makefun-control) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal)
+[Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal)
 
-## Arsitektur MakeFun Control
+## Arsitektur ABONT
 
 ![Orchestrator mengatur lima worker. Review bisa mengembalikan karya ke Executor atau meneruskannya ke Submitter. Semua tahap bertukar data lewat checkpoint dan room.](docs/images/makefun-architecture.svg)
 
@@ -222,4 +222,4 @@ python -m control.cli --workspace .runtime/demo status example-bounty
 
 Buka `.runtime/demo/rooms/example-bounty/` untuk melihat halaman hasil revisi, dua laporan review, dan receipt fiktif. Contoh berhenti di `AWAITING_RESULT`. Kamu bisa mencatat hasil simulasi dengan `python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"`.
 
-Simulasi berjalan offline setelah dependensi terpasang. Pengiriman live memerlukan runner, transport, dan akun MakeFun yang dikonfigurasi. [Panduan adapter](control/adapters/README.md)
+Latihan berjalan lokal setelah dependensi terpasang. Kalau kamu ingin mengirim hasil sungguhan, lihat cara menyambungkan ABONT ke layanan tujuan. [Panduan pengiriman nyata](docs/penggunaan.md#saat-sudah-siap-memakai-transport-live)
