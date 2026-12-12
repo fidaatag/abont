@@ -1,8 +1,39 @@
 # ABONT
 
-**ABONT mengatur alur kerja lima agent, dari memilih peluang sampai hasilnya siap diserahkan dan penerimaannya bisa diperiksa.** Bayangin kamu menemukan bounty membuat landing page. Scout menyaring peluangnya, Research menentukan strategi, Executor membuat karya, Review mengujinya seperti juri, lalu Submitter menangani pengiriman. Kalau hasilnya perlu revisi, Orchestrator mengembalikannya ke Executor dengan catatan yang jelas dan batas pengerjaan yang tersisa. Panduan ini memakai MakeFun sebagai contoh layanan tujuan.
+ABONT mengatur lima agent untuk mencari bounty, mempelajari syaratnya, membuat dan menguji karya, lalu memeriksa apakah platform menerima hasilnya. Kamu menentukan bounty yang boleh dikerjakan, kapan perlu persetujuan, dan sejauh mana agent boleh bertindak.
 
-[Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Status dan pemulihan](#status-bounty-dan-pemulihan) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal)
+[Panduan teknis pengguna](docs/penggunaan.md) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal) · [Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Pemulihan](#status-bounty-dan-pemulihan)
+
+## Cara pakai ABONT
+
+Contoh chat berikut menggambarkan pengalaman yang dituju. Prompt dan slash command di panduan merupakan rancangan antarmuka. Untuk mencoba alur yang tersedia sekarang, gunakan [CLI](control/README.md#cara-operasi).
+
+> **Kamu** · Carikan bounty gratis yang masih open, reward $1–2.
+>
+> **ABONT** · A, landing page $2, perlu bundle sesi. B, video $1, perlu kamu posting ke X. C, poster $2, bisa dikerjakan di server. Mau pilih yang mana?
+>
+> **Kamu** · Garap A sampai submit.
+>
+> **ABONT** · Aku cek syarat rekaman sebelum mulai. Setelah build, aku uji hasilnya dan revisi kalau perlu. Kamu bisa tinggal dulu.
+
+**“Cari” berhenti di daftar. “Garap A sampai submit” mencakup seluruh pekerjaan untuk A.** Kalau ingin memeriksa hasilnya dulu, cukup bilang “garap A sampai preview”.
+
+### Pilih siapa yang mengambil keputusan
+
+| Mode | Contoh pesan | Kapan kamu perlu membalas |
+| --- | --- | --- |
+| [Manual](docs/penggunaan.md#manual) | “Analisis A dulu.” | Setelah membaca rekomendasi, pilih apakah mau minta plan, preview, atau langsung sampai submit. |
+| [Semi-auto](docs/penggunaan.md#semi) | “Pilih yang terbaik. Gue mau cek hasil sebelum submit.” | Saat preview dan laporan uji siap. Kamu juga bisa meminta approval saat pemilihan, planning, atau sebelum build. |
+| [Auto](docs/penggunaan.md#auto) | “Garap satu yang gratis $1–2 sampai submit. Biaya $0.” | Jika ada kendala yang perlu keputusanmu. Untuk operasi berkala, tambahkan jadwal, batas submission, dan waktu berhenti. |
+
+### Apa yang terjadi setelah kamu memilih A?
+
+1. **Research** membaca brief, syarat bukti, dan deadline. Kalau wajib bundle, worker memeriksa apakah agent boleh memulai sesi CLI dan apakah rekaman yang dibutuhkan bisa diambil sejak awal. [Sesi CLI dan bundler](docs/penggunaan.md#bundle)
+2. **Executor** membuat karya sesuai plan dan menyimpan hasil tes. **Review** melakukan mock judgment terhadap syarat wajib dan rubrik. Jika tersedia, karya peringkat 1–3 menjadi pembanding. Jika leaderboard tertutup, laporan menjelaskan dasar penilaian yang tersedia.
+3. **Orchestrator** meneruskan temuan ke Executor selama waktu, biaya, dan batas revisi masih cukup. Versi baru diuji ulang. Jika kamu meminta preview, proses menunggu persetujuanmu untuk versi yang lolos. [Contoh review dan revisi](#mock-judgment-dan-feedback-revisi)
+4. **Submitter** mencocokkan paket dengan versi yang disetujui dan memeriksa bukti penerimaan. Kalau koneksi putus saat upload, ABONT mencari bukti pengiriman sebelumnya sebelum mempertimbangkan percobaan lain. [Penanganan kendala](docs/penggunaan.md#kendala)
+
+Untuk melihat kapan cukup menunggu dan kapan perlu bertindak, buka [panduan worker](docs/penggunaan.md#worker). Untuk contoh pesan sehari-hari, lihat [kumpulan prompt](docs/penggunaan.md#prompt), [referensi slash command](docs/penggunaan.md#command), dan [sembilan studi kasus](docs/penggunaan.md#kasus).
 
 ## Arsitektur ABONT
 
@@ -196,15 +227,13 @@ Kelima agent adalah **lima peran logis**. Satu workspace menjalankan paling bany
 
 Kalau Review meminta revisi, giliran berpindah ke Executor lalu kembali ke Review. SQLite menyimpan posisi keduanya. Telegram atau CLI bisa dipakai operator untuk melihat status dan membuka checkpoint yang membutuhkan keputusan. [Runtime dan kontrol operator](control/adapters/README.md)
 
-## Cara pakai ABONT
+## Menjalankan ABONT lewat CLI
 
-| Cara pakai | Kendali yang kamu pegang |
-| --- | --- |
-| **Manual** | Pakai `tick` untuk maju satu tahap. Periksa brief, bukti, dan review sebelum melanjutkan. |
-| **Semi-otomatis** | Pakai `run` untuk mendispatch agent. Pada live dengan `per-room`, kamu menyetujui kandidat lewat hash sebelum submit. |
-| **Hands-off** | Scheduler menjalankan discovery dan antrean. Pada live dengan `policy`, izin awal menggantikan approval per bounty pada jalur normal sampai receipt. |
+Saat ini satu workspace menjalankan satu worker aktif secara bergantian. Pilih cara menjalankan tahap sesuai kebutuhanmu.
 
-Pelajari rancangan penggunaan lewat chat, dari mencari bounty sampai memeriksa bukti pengiriman. Contoh prompt dan slash command menggambarkan perilaku yang dituju. Tabel di atas merangkum pengoperasian CLI saat ini. [Panduan teknis pengguna](docs/penggunaan.md)
+- **Manual** — Jalankan `tick` untuk satu transisi, lalu periksa `status` sebelum lanjut.
+- **Semi-auto** — Jalankan `run`. Untuk pengiriman nyata dengan aturan `per-room`, periksa kandidat lalu gunakan `authorize` dengan ID bounty dan hash paket yang kamu setujui.
+- **Hands-off** — Atur sumber kandidat, batas kerja, dan izin pengiriman `policy`. Gunakan penjadwal di server untuk memanggil `discover` dan `run` secara berkala. Periksa bukti penerimaan dan catat hasil setelah pengumuman.
 
 ## Coba simulasi lokal
 
@@ -220,6 +249,6 @@ python -m control.cli --workspace .runtime/demo run
 python -m control.cli --workspace .runtime/demo status example-bounty
 ```
 
-Buka `.runtime/demo/rooms/example-bounty/` untuk melihat halaman hasil revisi, dua laporan review, dan receipt fiktif. Contoh berhenti di `AWAITING_RESULT`. Kamu bisa mencatat hasil simulasi dengan `python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"`.
+Buka `.runtime/demo/rooms/example-bounty/` untuk melihat halaman hasil revisi, dua laporan review, dan contoh bukti penerimaan yang dibuat secara lokal. Contoh berhenti di `AWAITING_RESULT`. Kamu bisa mencatat hasil simulasi dengan `python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"`.
 
 Latihan berjalan lokal setelah dependensi terpasang. Untuk pengiriman nyata, periksa konfigurasi worker dan koneksi layanan tujuan. [Panduan adapter](control/adapters/README.md)
