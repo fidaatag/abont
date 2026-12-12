@@ -204,7 +204,7 @@ Kalau Review meminta revisi, giliran berpindah ke Executor lalu kembali ke Revie
 | **Semi-otomatis** | Pakai `run` untuk mendispatch agent. Pada live dengan `per-room`, kamu menyetujui kandidat lewat hash sebelum submit. |
 | **Hands-off** | Scheduler menjalankan discovery dan antrean. Pada live dengan `policy`, izin awal menggantikan approval per bounty pada jalur normal sampai receipt. |
 
-Ketiga cara bisa dipelajari lewat simulasi lokal. Panduan penggunaan menjelaskan langkah tiap mode, arti checkpoint, dan syarat untuk memakai akun MakeFun live. [Panduan manual, semi-otomatis, dan hands-off](docs/penggunaan.md)
+Pelajari rancangan penggunaan lewat chat, dari mencari bounty sampai memeriksa bukti pengiriman. Contoh prompt dan slash command menggambarkan perilaku yang dituju. Tabel di atas merangkum pengoperasian CLI saat ini. [Panduan teknis pengguna](docs/penggunaan.md)
 
 ## Coba simulasi lokal
 
@@ -222,4 +222,4 @@ python -m control.cli --workspace .runtime/demo status example-bounty
 
 Buka `.runtime/demo/rooms/example-bounty/` untuk melihat halaman hasil revisi, dua laporan review, dan receipt fiktif. Contoh berhenti di `AWAITING_RESULT`. Kamu bisa mencatat hasil simulasi dengan `python -m control.cli --workspace .runtime/demo result example-bounty LOST --source "Hasil fiktif latihan"`.
 
-Latihan berjalan lokal setelah dependensi terpasang. Kalau kamu ingin mengirim hasil sungguhan, lihat cara menyambungkan ABONT ke layanan tujuan. [Panduan pengiriman nyata](docs/penggunaan.md#saat-sudah-siap-memakai-transport-live)
+Latihan berjalan lokal setelah dependensi terpasang. Untuk pengiriman nyata, periksa konfigurasi worker dan koneksi layanan tujuan. [Panduan adapter](control/adapters/README.md)
