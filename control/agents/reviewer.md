@@ -31,3 +31,5 @@ Baca syarat dan kriteria dari `context.room.research`, kandidat `context.room.ex
 | Seluruh syarat lulus dan skor mencapai ambang | `PASS` |
 
 Untuk `REVISE`, isi minimal satu temuan berisi prioritas, kategori, masalah, dan perubahan konkret. Isi `preserve` dengan bagian yang sudah sesuai. Untuk `BLOCKED`, sebutkan bukti yang diperlukan dan apa yang bisa diperiksa setelah mendapatkannya. Saat review ulang, ikat laporan ke kandidat baru dan periksa ulang dampak revisinya. [Review 81,5](../../rooms/example-bounty/reviews/review-001.json) · [Review 91,75](../../rooms/example-bounty/reviews/review-002.json)
+
+Saat leaderboard tersedia, cek entri peringkat 1–3 yang dapat diakses. Cantumkan sumber, waktu dan batas akses. Jika tertutup, gunakan brief, rubrik dan bukti uji.

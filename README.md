@@ -6,7 +6,14 @@ ABONT mengatur lima agent untuk mencari bounty, mempelajari syaratnya, membuat d
 
 ## Cara pakai ABONT
 
-Contoh chat berikut menggambarkan pengalaman yang dituju. Prompt dan slash command di panduan merupakan rancangan antarmuka. Untuk mencoba alur yang tersedia sekarang, gunakan [CLI](control/README.md#cara-operasi).
+Coba alur manual berikut dari root repo setelah [memasang dependensi](#coba-simulasi-lokal). Gunakan workspace baru untuk setiap latihan. Contoh lokal menyediakan satu landing page sintetis seharga $2. Perintah kedua menjalankan build, review, revisi, dan pengiriman simulasi.
+
+```sh
+python -m control.cli --workspace .runtime/chat chat 'Carikan bounty gratis yang masih open, reward $1–2.'
+python -m control.cli --workspace .runtime/chat chat 'Garap A sampai submit'
+```
+
+Cek `status` bernilai `AWAITING_RESULT`, `attempt` bernilai 2 dan `receipt.mode` bernilai `simulation`. Chat menghasilkan JSON. Percakapan berikut menggambarkan katalog yang lebih luas. [Perintah dan batas dukungan](control/README.md#chat-abont) · [Telegram dan sesi CLI](control/adapters/README.md#antrean-chat)
 
 > **Kamu** · Carikan bounty gratis yang masih open, reward $1–2.
 >

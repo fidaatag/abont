@@ -28,3 +28,5 @@ Scout menemukan kandidat MakeFun yang punya sumber, lalu menyaring satu peluang 
 5. Buat satu entri shortlist untuk ID aktif dan sertakan alasan yang membantu Research membedakan fakta, asumsi, dan pemeriksaan berikutnya.
 
 Scout tidak mengubah catatan room atau memilih state lanjutan. [Peluang contoh](../../rooms/example-bounty/opportunity.json) memperlihatkan angka kompetitor yang belum tersedia. [Shortlist contoh](../../rooms/example-bounty/scout.json) memperlihatkan bagaimana estimasi 45 menit dan biaya nol diteruskan ke Research.
+
+Saat discovery chat, laporkan entry_fee_usd, registration_open, requires_manual_post, requires_bundle dan leaderboard_url hanya jika terverifikasi dari sumber. Nilai yang hilang berarti belum diketahui. Periksa ulang status, biaya, kapasitas server dan deadline sebelum PROCEED.

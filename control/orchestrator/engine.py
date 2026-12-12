@@ -1,7 +1,7 @@
 """Route typed worker results through the durable MakeFun lifecycle."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from .contracts import canonical_sha, check_candidate, check_review, validate
@@ -9,6 +9,25 @@ from .recovery_manager import project, room_path
 from .retry_manager import reconciliation_at, retry_at
 from .scheduler import parse_time, select, within_deadline
 from .state_machine import AUTOMATIC, BEFORE_SEND
+
+
+def hold(room):
+    controls = room.get("controls")
+    state = room["status"]
+    if not controls or state not in BEFORE_SEND:
+        return None
+    if controls.get("cancelled"):
+        return "cancelled"
+    if controls.get("paused"):
+        return "paused"
+    if (state == "APPROVED" and room["opportunity"].get("requires_manual_post")
+            and controls.get("post_attempt") != room["attempt"]):
+        return "post"
+    if state in controls["gates"]:
+        return controls["gates"][state]
+    if state == "APPROVED" and controls.get("version") not in (None, room["attempt"]):
+        return "preview"
+    return None
 
 
 def utc_now():
@@ -39,14 +58,16 @@ class Engine:
     def save(self, room, state, detail, **fields):
         return self.sync(self.store.update(room, state, self.clock().isoformat(), detail, **fields))
 
-    def add(self, opportunity):
+    def add(self, opportunity, controls=None):
         validate("opportunity", opportunity)
         room_path(self.workspace, opportunity["bounty_id"])
-        self.store.add(opportunity, self.clock().isoformat(), self.submission["mode"])
+        self.store.add(opportunity, self.clock().isoformat(), self.submission["mode"], controls)
         return self.sync(self.store.get(opportunity["bounty_id"]))
 
-    def discover(self):
+    def catalog(self, chat=False):
         context = {"budget": self.budget, "remaining_cost_usd": 0, "submission": self.submission}
+        if chat:
+            context["chat"] = True
         catalog, cost = self.worker.call("scout", "discover", self.workspace, context)
         if cost:
             raise ValueError("discovery adapter must report zero cost")
@@ -54,12 +75,16 @@ class Engine:
         ids = [item["bounty_id"] for item in catalog]
         if len(set(ids)) != len(ids):
             raise ValueError("discovery returned duplicate bounty IDs")
+        return catalog
+
+    def discover(self):
+        catalog = self.catalog()
         existing = {room["bounty_id"] for room in self.store.all()}
         return [self.add(item) for item in catalog if item["bounty_id"] not in existing]
 
     def tick(self, bounty_id=None):
-        room = self.store.get(bounty_id) if bounty_id else select(self.store.all(), self.clock(), self.budget)
-        if room is None or room["status"] not in AUTOMATIC:
+        room = self.store.get(bounty_id) if bounty_id else select([r for r in self.store.all() if not hold(r)], self.clock(), self.budget)
+        if room is None or room["status"] not in AUTOMATIC or hold(room):
             return None
         if room["mode"] != self.submission["mode"]:
             raise ValueError("restore the room submission mode or use a separate workspace")
@@ -140,6 +165,9 @@ class Engine:
     def research(self, room):
         try:
             result = self.call(room, "research", "run", "research")
+            if (room["opportunity"].get("requires_bundle") and result["decision"] == "PROCEED"
+                    and not any(c["kind"] == "transcript" for c in result["requirements"])):
+                raise ValueError("Bundle required: research must include a transcript criterion")
             ids = {criterion["id"] for criterion in result["requirements"]}
             if len(ids) != len(result["requirements"]):
                 raise ValueError("requirement IDs must be unique")
@@ -169,7 +197,8 @@ class Engine:
                          execution_history=[*room["execution_history"], execution], failures=0, not_before=None)
 
     def revise(self, room, message, **fields):
-        if room["attempt"] > self.budget["max_revisions"]:
+        limit = self.budget["max_revisions"]
+        if room["attempt"] > min(limit, room.get("controls", {}).get("max_revisions", limit)):
             return self.save(room, "FAILED", "Revision limit reached. " + message, **fields)
         return self.save(room, "REVISION_REQUIRED", message, **fields)
 
@@ -216,6 +245,17 @@ class Engine:
         return self.save(room, "SUBMITTING", "Submission intent persisted", intent=intent)
 
     def send(self, room):
+        limit = room.get("controls", {}).get("daily_limit")
+        if limit is not None:
+            zone = timezone(timedelta(hours=7))
+            today = self.clock().astimezone(zone).date()
+            sent = {r["bounty_id"] for r in self.store.all()
+                    if r["status"] == "RECONCILING" or any(
+                        event["status"] == "RECONCILING" and parse_time(event["at"]).astimezone(zone).date() == today
+                        for event in self.store.events(r["bounty_id"]))}
+            if len(sent) >= limit:
+                reset = datetime.combine(today + timedelta(days=1), datetime.min.time(), zone)
+                return self.save(room, "SUBMITTING", "Daily submission quota reached", not_before=reset.isoformat())
         if room["intent"]["mode"] != self.submission["mode"]:
             return self.save(room, "WAITING_HUMAN", "Mode changed after intent was created", resume_to="SUBMITTING")
         if self.submission["mode"] == "live" and self.submission["live_approval"] == "per-room":

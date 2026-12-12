@@ -32,10 +32,12 @@ class Store:
     def close(self):
         self.db.close()
 
-    def add(self, opportunity, now, mode):
+    def add(self, opportunity, now, mode, controls=None):
         bounty_id = opportunity["bounty_id"]
         payload = {"opportunity": opportunity, "mode": mode, "attempt": 0, "cost_usd": 0,
                    "failures": 0, "reconcile_checks": 0, "execution_history": [], "reviews": []}
+        if controls is not None:
+            payload["controls"] = controls
         try:
             with self.db:
                 self.db.execute("INSERT INTO rooms VALUES (?, ?, ?)",

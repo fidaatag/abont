@@ -11,7 +11,7 @@
 Dua pesan itu cukup untuk menjalankan satu pekerjaan manual dalam rancangan ABONT. Kalau kamu ingin melihat hasil dulu, tambahkan **“tunjukkan preview sebelum submit”** pada pesan kedua.
 
 > **Cara membaca panduan ini**  
-> Panduan ini mendefinisikan perilaku yang dituju dari sisi pengguna. Semua percakapan, nama bounty, hasil penilaian, dan bukti di sini adalah ilustrasi. Sintaks `/...` merupakan usulan antarmuka chat. Periksa dukungan integrasi sebelum mengandalkannya untuk pekerjaan nyata. Implementasi CLI saat ini menjalankan tahap secara berurutan dengan satu worker aktif per workspace. Lihat [perintah yang tersedia](../control/README.md#cara-operasi) dan [aturan Orchestrator](../control/orchestrator/README.md).
+> Panduan ini mendefinisikan perilaku yang dituju dari sisi pengguna. Semua percakapan, nama bounty, hasil penilaian, dan bukti di sini adalah ilustrasi. Gunakan [contoh CLI yang bisa dijalankan dan batas dukungan](../control/README.md#chat-abont) untuk mencoba alur dengan data lokal. Periksa dukungan integrasi sebelum mengandalkannya untuk pekerjaan nyata. Implementasi CLI saat ini menjalankan tahap secara berurutan dengan satu worker aktif per workspace. Lihat [perintah yang tersedia](../control/README.md#cara-operasi) dan [aturan Orchestrator](../control/orchestrator/README.md).
 
 **Mulai** · [1. Cara kerja](#cara-kerja) · [2. Persiapan](#persiapan)  
 **Praktik** · [3. Manual](#manual) · [4. Semi-auto](#semi) · [5. Auto](#auto)  
@@ -433,7 +433,7 @@ Gunakan kolom pertama untuk memulai. Tambahkan kalimat di kolom kedua jika hasil
 <a id="command"></a>
 ## 10. Referensi slash command
 
-Sintaks berikut adalah rancangan chat. Untuk terminal gunakan [referensi CLI](../control/README.md#cara-operasi). Ganti A dengan ID pekerjaan. Saat ada beberapa daftar aktif, sertakan judul atau ID tetap. Balasan yang menyebut target berbeda perlu dikoreksi sebelum memberi persetujuan.
+Daftar ini menetapkan perilaku yang dituju. Periksa [cakupan parser](../control/README.md#chat-abont) untuk sintaks yang didukung. Untuk terminal gunakan [referensi CLI](../control/README.md#cara-operasi). Ganti A dengan ID pekerjaan. Saat ada beberapa daftar aktif, sertakan judul atau ID tetap. Balasan yang menyebut target berbeda perlu dikoreksi sebelum memberi persetujuan.
 
 | Contoh | Kapan dipakai dan efeknya | Respons yang diharapkan |
 | --- | --- | --- |

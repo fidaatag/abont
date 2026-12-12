@@ -127,7 +127,11 @@ def main():
     role = request["role"]
     if role == "scout" and request["action"] == "discover":
         sample = Path(__file__).resolve().parents[2] / "rooms/example-bounty/opportunity.json"
-        print(json.dumps({"payload": [json.loads(sample.read_text())], "cost_usd": 0}))
+        entry = json.loads(sample.read_text())
+        if request["context"].get("chat"):
+            entry.update(entry_fee_usd=0, registration_open=True, reward_usd=2,
+                         requires_bundle=False, requires_manual_post=False)
+        print(json.dumps({"payload": [entry], "cost_usd": 0}))
         return
     room = request["context"]["room"]
     if role == "scout":

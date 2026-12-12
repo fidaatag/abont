@@ -20,3 +20,5 @@ Baca rubrik bounty, brief, manifest kandidat, dan policy kualitas. Ambil hasil d
 ## Hasil
 
 Serahkan payload [Review](../../contracts/review.schema.json). Skor adalah hasil simulasi penilaian atas bukti yang tersedia. [Contoh penilaian 81,5](../../../rooms/example-bounty/reviews/review-001.json)
+
+Gunakan tiga peringkat teratas yang terlihat sebagai pembanding. Catat entri yang benar-benar dibuka serta keterbatasannya. Saat leaderboard tertutup, nilai berdasarkan rubrik, brief, dan bukti tes.

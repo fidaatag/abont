@@ -17,6 +17,45 @@ ACTIONS = {
 }
 
 
+def recorded_execution(request):
+    """Run the configured recording CLI bridge in the same session across revisions."""
+    from control.orchestrator.recovery_manager import atomic_file
+
+    command = shlex.split(os.environ.get("ABONT_SESSION_RUNNER", ""))
+    if not command:
+        raise ValueError("configure ABONT_SESSION_RUNNER before recorded execution")
+    directory = Path(request["room_path"])
+    checkpoint = directory / ".abont-session.json"
+    room = request["context"]["room"]
+    environment = {k: v for k, v in os.environ.items()
+                   if k not in {"ABONT_TELEGRAM_TOKEN", "ABONT_MAKEFUN_SUBMITTER"}}
+
+    def invoke(action, **fields):
+        data = dict(request, **fields)
+        result = subprocess.run([*command, action], cwd=directory, input=json.dumps(data),
+                                text=True, capture_output=True, check=True, env=environment)
+        return json.loads(result.stdout)
+
+    if not checkpoint.exists():
+        if room["execution_history"]:
+            raise ValueError("missing original recording session")
+        session = invoke("start", session_key=room["bounty_id"])
+        if session.get("recording") is not True or not session.get("session_id"):
+            raise ValueError("recording unavailable")
+        atomic_file(checkpoint, json.dumps({"session_id": session["session_id"]}))
+    session_id = json.loads(checkpoint.read_text())["session_id"]
+    result = invoke("execute", session_id=session_id, attempt=room["attempt"])
+    proof = invoke("bundle", session_id=session_id, execution=result["payload"])
+    if (proof.get("valid") is not True or proof.get("session_id") != session_id
+            or proof.get("attempt") != room["attempt"]):
+        raise ValueError("recording validation failed")
+    evidence = proof["evidence"]
+    if not evidence or any(item["kind"] != "transcript" for item in evidence):
+        raise ValueError("missing transcript evidence")
+    result["payload"]["evidence"].extend(evidence)
+    return result
+
+
 def generate(request):
     key = request["role"], request["action"]
     schema = Path(request["control_path"]) / "contracts" / f"{ACTIONS[key]}.schema.json"
@@ -25,6 +64,12 @@ def generate(request):
         if not source:
             raise ValueError("ABONT_CATALOG_URL is required for discovery")
         request["context"]["catalog_url"] = source
+
+    if request["role"] == "executor":
+        room = request["context"]["room"]
+        required = any(c["kind"] == "transcript" for c in room["research"]["requirements"])
+        if required:
+            return recorded_execution(request)
 
     with tempfile.TemporaryDirectory(prefix="abont-hermes-") as exchange:
         output = Path(exchange) / "response.json"

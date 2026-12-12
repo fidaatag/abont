@@ -20,3 +20,7 @@ Baca `context.room.intent` untuk bounty, hash Execution, mode, kanal, dan identi
 5. Serahkan hasil ke Orchestrator. Receipt disimpan setelah engine memvalidasi binding. Bila penerimaan ambigu, tahap lanjutan menggunakan rekonsiliasi untuk intent yang sama.
 
 Gunakan mode simulasi hanya untuk bukti fiktif yang ditandai `simulation`. Untuk mode live, penerimaan diverifikasi lewat transport yang ditugaskan. [Intent contoh](../../rooms/example-bounty/submission.json) · [Receipt contoh](../../rooms/example-bounty/receipt.json)
+
+Cocokkan bukti sesi dengan versi final dan aturan sumber sebelum send. Saat reconcile cari receipt intent yang sama tanpa mengirim ulang.
+
+Untuk posting manual, periksa room.controls.post_url dan post_attempt. Verifikasi tautan publik, akun, konten dan versi sebelum pengiriman. Jika bukti tidak cocok, hentikan pengiriman.

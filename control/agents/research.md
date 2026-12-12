@@ -26,3 +26,5 @@ Baca entri `PROCEED` di `context.room.scout`, peluang yang cocok di `context.roo
 5. Gunakan `PROCEED` dengan minimal satu requirement dan satu acceptance criterion jika rencana bisa dijalankan. Pakai `BLOCKED` bila sumber penting atau aturan yang saling bertentangan belum teratasi. Pakai `REJECT` untuk hambatan yang sudah pasti membuat peluang tidak layak.
 
 Sertakan penyebab dan langkah pembuka di `reason` serta `limitations` saat terhambat. [Data research contoh](../../rooms/example-bounty/research.json) · [Brief contoh](../../rooms/example-bounty/brief.md)
+
+Periksa aturan rekaman sebelum build. Bila sesi wajib, masukkan syarat kind transcript, cakupan sesi induk dan aturan bundling. Jika bukti wajib mustahil dikumpulkan, laporkan BLOCKED. Gunakan room.controls.instruction untuk preferensi operator dalam batas policy.

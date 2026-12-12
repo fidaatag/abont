@@ -46,3 +46,24 @@ Perintah tersebut long-poll satu batch. Supervisor dapat memanggilnya kembali. J
 | `/authorize BOUNTY_ID SHA256` | Setujui kandidat yang sedang menunggu persetujuan live. |
 
 Interface Telegram memakai command CLI yang sama dengan operator lokal. Orchestrator menjalankan review, transport, dan jadwal. [Telegram Bot API](https://core.telegram.org/bots/api)
+
+## Antrean chat
+
+Setelah mengatur token dan ID pemilik, jalankan dua perintah ini berulang lewat supervisor host. Gunakan workspace dan opsi worker yang sama. Poller menerima pesan pribadi pemilik. Cycle memajukan satu tahap dan mengirim pembaruan ketika perlu tindakan, terhambat, atau bukti sudah diterima.
+
+```sh
+python -m control.adapters.telegram --workspace .runtime/chat --chat
+python -m control.adapters.telegram --workspace .runtime/chat --cycle
+```
+
+Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Respons Telegram berupa JSON terbatas 3500 karakter. Pakai /progress dengan ID lengkap untuk detail satu pekerjaan. Saat worker memegang lock, poller mencoba kembali pada putaran berikutnya.
+
+### Runner sesi wajib
+
+Untuk kriteria transcript, Hermes membutuhkan program eksternal tepercaya melalui `ABONT_SESSION_RUNNER`. Program menerima satu argumen aksi, membaca envelope JSON dari stdin, dan menulis JSON ke stdout. Jalankan di room yang sama. Semua biaya eksekusi termasuk biaya bukti harus tercakup dalam laporan worker.
+
+1. `start` memakai session_key per bounty. Kembalikan session_id dan recording bernilai true setelah perekaman aktif. Gunakan sesi yang sama bila dipanggil ulang setelah crash.
+2. `execute` menerima session_id dan attempt. Jalankan instruksi agent sesuai brief, simpan karya dan bukti tes di room, lalu kembalikan payload execution dan cost_usd. Gunakan pasangan session_id dan attempt untuk mengenali retry.
+3. `bundle` menerima session_id dan execution. Validasi bukti asli sesuai aturan bounty. Kembalikan valid, session_id, attempt dan evidence berisi entri transcript dengan path dan sha256. Orchestrator mencocokkan manifest dengan berkas aktual.
+
+Integrasi CLI perekam dan transport MakeFun perlu disediakan di host. Tes lokal memakai pengganti keduanya. Untuk pekerjaan yang memerlukan posting manual, transport wajib memverifikasi room.controls.post_url untuk post_attempt yang sesuai sebelum mengirim.

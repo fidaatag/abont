@@ -36,3 +36,33 @@ Untuk operasi berkala, jadwalkan `tick` atau `run` via supervisor sistem sesuai 
 ## Saat mengubah workflow
 
 Sesuaikan [kontrak](contracts/README.md), [policy](policies/README.md), [definisi agent](agents/README.md), dan [pengujian](tests/README.md) jika sebuah perubahan memengaruhi handoff atau state. Gunakan [contoh room](../rooms/example-bounty/README.md) untuk mengecek bahwa pola baru dapat dijelaskan lewat artefak yang nyata.
+
+## Chat ABONT
+
+Sesudah instalasi, gunakan satu workspace baru per skenario. Contoh berikut memakai data lokal dan bisa dijalankan dari root repo.
+
+```sh
+python -m control.cli --workspace .runtime/preview chat '/mode semi-auto'
+python -m control.cli --workspace .runtime/preview chat 'Garap bounty gratis $1–2, tunjukkan preview sebelum submit'
+python -m control.cli --workspace .runtime/preview chat '/progress A'
+python -m control.cli --workspace .runtime/preview chat '/approve A v2'
+
+python -m control.cli --workspace .runtime/auto chat '/mode auto'
+python -m control.cli --workspace .runtime/auto chat 'Garap yang reward $1–2, free entry, masih open'
+```
+
+| Kebutuhan | Sintaks yang diproses |
+| --- | --- |
+| Mencari saja | `/scout --free --open --min-reward 1 --max-reward 2`, lalu `/filter --min-hours 12`. Daftar tersimpan terpisah dari antrean. Huruf mengacu ke daftar terbaru. Gunakan ID lengkap untuk pekerjaan lama. |
+| Melangkah manual | `/select A`, `/research A` atau `/plan A` menghasilkan analisis dan plan dalam satu tahap. `/execute A` berhenti setelah build, `/review A` menjalankan review dan perbaikan sampai preview. |
+| Mengirim | `Garap A sampai submit` atau setelah preview gunakan `/submit A v2` sesuai nomor aktual. `/revise A perbesar tombol` meminta revisi dan preview baru. Izin live per-room juga memerlukan `authorize` dengan hash dari status. |
+| Approval | Di semi-auto, `Garap yang gratis $1–2` berhenti di selection. Balas `/approve A`. Tambahkan “sebelum build” untuk berhenti di plan atau “preview sebelum submit” untuk memeriksa hasil. Periksa gates pada respons. |
+| Beberapa pilihan | `Garap A dan C sampai preview` atau `Approve A dan C` berlaku berurutan. Bila salah satu gagal, cek /jobs sebelum mengulang. |
+| Posting manual | Untuk kandidat dengan requires_manual_post, kirim `/post A https://x.com/USER/status/123` lalu periksa preview. Parser memeriksa bentuk URL. Transport tujuan harus memeriksa isi dan akun. |
+| Pemantauan | `/jobs`, `/workers`, `/status` dan `/policy` mengembalikan snapshot workspace. `/queue` menyaring tugas otomatis yang tidak ditahan. `/history A` menampilkan event. `/report today` menyaring pekerjaan dengan aktivitas hari ini WIB. |
+| Kendali | `/pause A` dan `/reject A` menahan tugas. `/resume A` atau `/retry A` membuka checkpoint yang bisa dipulihkan. `/cancel A` menghentikan transisi berikutnya. Pemeriksaan kiriman lama tetap berlangsung. |
+| Jadwal | Dalam mode auto gunakan `Setiap 2 jam selama 24 jam cari bounty gratis reward $1–2 maksimal 5 submit per hari`. Satu kandidat baru per putaran. Panggil `cycle` berkala melalui scheduler host. `/stop` menghentikan jadwal, pekerjaan yang sudah terdaftar tetap berjalan. |
+
+Parser mengenali kata kerja, rentang numerik, dan pola di tabel. Periksa filter, gate, dan mode sebelum mengandalkan keputusan otomatis. Kalimat bebas, filter khusus, jumlah target arbitrer, pelaporan terjadwal, dan perubahan policy lewat percakapan belum didukung penuh. Auto memprioritaskan kandidat dengan jumlah kompetitor diketahui dan kecil, kemudian reward lebih tinggi. Kandidat otomatis memerlukan konfirmasi gratis, open dan tanpa posting manual. Kelayakan akhir diperiksa Scout dan Research. Satu workspace memproses satu worker pada satu waktu.
+
+`chat --enqueue 'Garap A sampai preview'` menyimpan pekerjaan. Jalankan `cycle` berulang untuk memproses satu transisi per panggilan. Tanpa enqueue, chat mencoba hingga 50 transisi untuk ID terkait. Jika menunggu retry, lanjutkan lewat cycle. Gunakan workspace chat tersendiri agar `discover` lama yang langsung mendaftarkan semua kandidat tidak mengambil daftar pilihan.

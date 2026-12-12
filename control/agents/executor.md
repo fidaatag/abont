@@ -29,3 +29,5 @@ Kembalikan [Execution](../contracts/execution.schema.json). Payload memuat `boun
 5. Kembalikan payload untuk attempt yang aktif. Jika kandidat tersedia namun ada syarat yang belum terpenuhi, catat kondisi itu dengan jujur. Jika kandidat valid sama sekali tidak dapat dibuat, ikuti jalur kegagalan worker pada kontrak bersama.
 
 Perubahan setelah hash dihitung mengharuskan manifest dan bukti diperiksa lagi. [Kandidat contoh](../../rooms/example-bounty/deliverables/index.html) · [Manifest contoh](../../rooms/example-bounty/execution.json)
+
+Ikuti room.controls.instruction untuk preferensi hasil dan revisi. Untuk rekaman wajib, gunakan sesi yang dimulai runner sejak awal. Kembalikan bukti tes bersama manifest karya. Runner menambahkan bukti transcript setelah validasi.

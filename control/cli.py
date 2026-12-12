@@ -18,6 +18,10 @@ def parser():
     options.add_argument("--policies", type=Path, default=CONTROL / "policies")
     options.add_argument("--worker", help="Trusted worker command. Defaults to the simulated fixture.")
     commands = options.add_subparsers(dest="action", required=True)
+    chat = commands.add_parser("chat", help="ABONT prompt or slash command")
+    chat.add_argument("message")
+    chat.add_argument("--enqueue", action="store_true", help="Leave processing to cycle")
+    commands.add_parser("cycle", help="Process scheduled discovery and one eligible transition")
     add = commands.add_parser("add", help="Register a sourced opportunity")
     add.add_argument("opportunity", type=Path)
     commands.add_parser("discover", help="Import sourced entries from the Scout adapter")
@@ -56,7 +60,7 @@ def main(argv=None):
         policies = read_policies(args.policies.resolve())
         if args.action == "run" and args.max_steps < 1:
             raise ValueError("--max-steps must be at least one")
-        if args.action in {"discover", "tick", "run"} and policies[2]["mode"] == "live" and not args.worker:
+        if args.action in {"discover", "tick", "run", "chat", "cycle"} and policies[2]["mode"] == "live" and not args.worker:
             raise ValueError("live mode requires an explicitly configured worker command")
         command = args.worker or shlex.join([sys.executable, "-m", "control.adapters.fixture"])
         with workspace_lock(workspace) as lock_fd:
@@ -75,6 +79,12 @@ def main(argv=None):
 
 
 def perform(engine, args):
+    if args.action in {"chat", "cycle"}:
+        from control.chat import Session
+        session = Session(engine)
+        if args.action == "cycle":
+            return session.cycle()
+        return session.handle(args.message, args.enqueue)
     if args.action == "add":
         return summary(engine.add(json.loads(args.opportunity.read_text())))
     if args.action == "status":
