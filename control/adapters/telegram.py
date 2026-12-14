@@ -65,7 +65,8 @@ def poll(token, owner, workspace, policies, cursor_file, chat_enabled=False, wor
     for update in sorted(updates, key=lambda item: item["update_id"]):
         command = requested_command(update.get("message"), owner, chat_enabled)
         if command:
-            result = subprocess.run([*cli, *command], text=True, capture_output=True, check=False, timeout=300 if chat_enabled else 20)
+            identity = ["--source-id", f"telegram-{owner}", "--request-id", str(update["update_id"])]
+            result = subprocess.run([*cli, *identity, *command], text=True, capture_output=True, check=False, timeout=300 if chat_enabled else 20)
             if result.returncode and "workspace busy" in result.stderr:
                 return
             reply = result.stdout if result.returncode == 0 else result.stderr

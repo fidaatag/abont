@@ -17,3 +17,7 @@ Batas mesin `max_execution_time_minutes` berjalan sejak masuk `EXECUTING` dan me
 ## Mode dan persetujuan
 
 Mode awal `simulation` memakai bukti sintetis. Mode disimpan saat room didaftarkan. Gunakan workspace lain untuk berpindah dari simulasi ke live. Mode `live` memerlukan runner dan transport yang dikonfigurasi. `live_approval: per-room` mengikat persetujuan operator ke hash eksekusi. Mode kebijakan `policy` cocok untuk workspace yang kriterianya sudah disetujui pemilik. Batas waktu, kecocokan manifest, dan review tetap berlaku. [Panduan pemasangan](../adapters/README.md)
+
+Mode manual, semi-auto dan auto mengatur kapan pekerjaan maju. “Garap A” berhenti di preview di ketiganya. “Garap A sampai submit” memberi izin eksplisit. Jika sudah melihat preview, gunakan /submit dengan versi yang tepat. Setiap keputusan live melalui chat memerlukan ID approval. Impor live lewat add atau discover berhenti di preview.
+
+Tetapkan `account_id` di submission.json untuk workspace live sebelum membuat mandat. Gunakan identitas akun tujuan tanpa kredensial. ID ini ikut dalam hash kebijakan. Adapter tetap bertanggung jawab memverifikasi akun yang benar-benar aktif. Perubahan kebijakan dapat menahan mandat lama.

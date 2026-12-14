@@ -3,12 +3,15 @@
 import argparse
 import json
 import shlex
+import sqlite3
+
+from control.core import Core
 import sys
 from pathlib import Path
 
 from control.database.store import Store
 from control.orchestrator.contracts import CONTROL, canonical_sha
-from control.orchestrator.dispatcher import Dispatcher, workspace_lock
+from control.orchestrator.dispatcher import Dispatcher, workspace_lock, StaleResult
 from control.orchestrator.engine import Engine, read_policies
 
 
@@ -17,6 +20,8 @@ def parser():
     options.add_argument("--workspace", type=Path, default=Path.cwd())
     options.add_argument("--policies", type=Path, default=CONTROL / "policies")
     options.add_argument("--worker", help="Trusted worker command. Defaults to the simulated fixture.")
+    options.add_argument("--request-id")
+    options.add_argument("--source-id", default="cli")
     commands = options.add_subparsers(dest="action", required=True)
     chat = commands.add_parser("chat", help="ABONT prompt or slash command")
     chat.add_argument("message")
@@ -48,6 +53,7 @@ def summary(room):
     keys = ("bounty_id", "status", "attempt", "cost_usd", "mode")
     result = {key: room[key] for key in keys}
     result["not_before"] = room.get("not_before")
+    result["checkpoint_version"] = room["checkpoint_version"]
     if room.get("execution"):
         result["execution_sha256"] = canonical_sha(room["execution"])
     return result
@@ -60,7 +66,11 @@ def main(argv=None):
         policies = read_policies(args.policies.resolve())
         if args.action == "run" and args.max_steps < 1:
             raise ValueError("--max-steps must be at least one")
-        if args.action in {"discover", "tick", "run", "chat", "cycle"} and policies[2]["mode"] == "live" and not args.worker:
+        read_or_control = args.action == "chat" and args.message.strip().lower().split(" ")[0] in {
+            "/status", "/workers", "/jobs", "/queue", "/progress", "/history", "/policy",
+            "/logs", "/doctor", "/diagnose", "/pause", "/stop", "/context"}
+        if (not read_or_control and args.action in {"discover", "tick", "run", "chat", "cycle"}
+                and policies[2]["mode"] == "live" and not args.worker):
             raise ValueError("live mode requires an explicitly configured worker command")
         command = args.worker or shlex.join([sys.executable, "-m", "control.adapters.fixture"])
         with workspace_lock(workspace) as lock_fd:
@@ -68,12 +78,18 @@ def main(argv=None):
             try:
                 engine = Engine(workspace, store, Dispatcher(command, policies[0]["worker_timeout_seconds"],
                                                             lock_fd), policies)
-                output = perform(engine, args)
+                engine.worker.attach(store, workspace)
+                data = {k: str(v) for k, v in vars(args).items() if k not in
+                        {"worker", "workspace", "source_id", "request_id"}}
+                if args.action == "chat" or args.request_id:
+                    output = Core(engine).request(args.source_id, args.request_id, data, lambda: perform(engine, args))
+                else:
+                    output = perform(engine, args)
             finally:
                 store.close()
         print(json.dumps(output, ensure_ascii=False, indent=2))
         return 0
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error, StaleResult) as exc:
         print(f"control: {exc}", file=sys.stderr)
         return 2
 
@@ -85,8 +101,9 @@ def perform(engine, args):
         if args.action == "cycle":
             return session.cycle()
         return session.handle(args.message, args.enqueue)
+
     if args.action == "add":
-        return summary(engine.add(json.loads(args.opportunity.read_text())))
+        return summary(engine.add(json.loads(args.opportunity.read_text()), engine.import_controls()))
     if args.action == "status":
         return (summary(engine.store.get(args.bounty_id)) if args.bounty_id else
                 [summary(room) for room in engine.store.all()])

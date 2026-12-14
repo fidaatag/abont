@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -186,6 +187,39 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(disk, room["execution"])
         with self.assertRaises(ValueError):
             check_transition("DISCOVERED", "SUBMITTED")
+
+    def test_three_failed_reviews_stop_before_fourth_build(self):
+        from control.chat import Session
+        session = Session(self.engine)
+        session.snapshot({"a": self.opportunity}, {})
+        original = fixture.reviewer
+
+        def failing(room):
+            result = original(room)
+            failed = original(dict(room, attempt=1))
+            return dict(result, scores=failed["scores"], issues=failed["issues"], decision="REVISE")
+
+        with patch.object(fixture, "reviewer", side_effect=failing):
+            result = session.handle("Garap A sampai preview. Maksimal dua revisi.")
+        self.assertEqual(result["attempt"], 3)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertEqual(self.worker.calls.count(("executor", "run")), 3)
+        self.assertNotIn(("submitter", "send"), self.worker.calls)
+
+    def test_quota_resets_at_wib_midnight(self):
+        self.now = self.now.replace(hour=16, minute=59)
+        controls = {"allow_submit": True, "daily_limit": 1, "gates": {}}
+        self.engine.add(self.opportunity, controls)
+        self.advance("AWAITING_RESULT")
+        self.key = "second"
+        self.engine.add(dict(self.opportunity, bounty_id=self.key), controls)
+        self.advance("SUBMITTING")
+        wait = self.engine.tick()
+        self.assertEqual(wait["not_before"], "2040-01-02T00:00:00+07:00")
+        self.assertEqual(self.worker.calls.count(("submitter", "send")), 1)
+        self.now += timedelta(minutes=2)
+        self.advance("AWAITING_RESULT")
+        self.assertEqual(self.worker.calls.count(("submitter", "send")), 2)
 
 
 if __name__ == "__main__":

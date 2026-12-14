@@ -261,7 +261,9 @@ Urutan pertimbangan yang bisa kamu cek lewat “kenapa pilih A?” adalah syarat
 
 ### 5.3 Menjalankan pencarian berkala
 
-> Setiap 2 jam selama 24 jam cari yang gratis, reward $1–10. Maksimal 5 submit per hari WIB, biaya $0. Maksimal 3 revisi per bounty. Langsung submit kalau lolos. Kirim rekap jam 21.00 WIB.
+Contoh berikut menggambarkan target lengkap. Untuk pola yang tersedia di CLI saat ini, lihat [panduan Control](../control/README.md). Kata “cari” hanya memperbarui daftar.
+
+> Setiap 2 jam selama 24 jam garap yang gratis, reward $1–10. Maksimal 5 submit per hari WIB, biaya $0. Maksimal 3 revisi per bounty. Langsung submit kalau lolos. Kirim rekap jam 21.00 WIB.
 
 | Yang perlu muncul dalam balasan | Cara memeriksanya |
 | --- | --- |
@@ -448,13 +450,14 @@ Daftar ini menetapkan perilaku yang dituju. Periksa [cakupan parser](../control/
 | `/execute A` | Mulai build sesuai plan dan izin | Posisi antrean atau worker aktif |
 | `/review A` | Evaluasi versi terkini | Versi, temuan, keputusan |
 | `/revise A` | Perbaiki temuan lalu review lagi | Perubahan dan hasil tes |
-| `/approve A v2` | Setujui permintaan untuk versi itu | Cakupan izin dan tahap berikutnya |
+| `/approve A` | Setujui pilihan atau plan | Cakupan izin dan tahap berikutnya |
 | `/reject A` | Tolak permintaan aktif | Keputusan dicatat, tahap tertahan |
 | `/submit A v2` | Kirim versi lolos yang diizinkan | Bukti atau status verifikasi |
 | `/workers` | Periksa pelaksana | Peran, tugas, aktivitas terakhir |
 | `/jobs` | Lihat pekerjaan lintas tahap | ID dan status masing-masing |
 | `/queue` | Periksa antrean | Urutan dan alasan menunggu |
 | `/progress A` | Periksa satu bounty | Checkpoint, revisi, langkah berikutnya |
+| `/pause` atau `/pause submit` | Tahan kerja baru atau khusus pengiriman | Buka dengan `/resume` atau `/resume submit` |
 | `/pause A` | Jeda pada titik aman | Langkah yang masih berjalan dan titik jeda |
 | `/resume A` | Lanjut setelah prasyarat terpenuhi | Tahap yang dibuka kembali |
 | `/retry A` | Coba lagi tahap gagal yang aman | Nomor percobaan atau pemeriksaan intent lama |

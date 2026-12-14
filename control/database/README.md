@@ -10,3 +10,11 @@ Database aktif berada di `WORKSPACE/control/database/control.sqlite`. [`store.py
 4. Lanjutkan dengan `tick` atau handler operasional. Untuk state `RECONCILING` atau checkpoint yang kembali ke state itu, pencarian receipt memakai intent yang ada.
 
 Gunakan satu workspace per instance operasi dan pencadangan SQLite yang konsisten. Cara paling sederhana adalah hentikan worker dan poller, lalu salin workspace secara utuh. Jika proses tetap berjalan, gunakan backup SQLite yang membaca snapshot konsisten dan tangani konsistensi file room secara terpisah. Data runtime, WAL, token, dan cursor Telegram dikecualikan dari commit.
+
+## Skema 1
+
+Saat workspace lama dibuka, [migrasi](migrate.py) membuat salinan SQLite konsisten di `control.pre-v1.sqlite` di sebelah database dan menjalankan quick_check. Hentikan seluruh proses versi lama sebelumnya. Jika berkas cadangan sudah ada pada skema 0, periksa riwayat percobaan sebelumnya dan simpan cadangan terpisah sebelum mencoba lagi.
+
+Versi checkpoint melindungi perubahan room dan event disimpan bersama. Tabel requests menyimpan identitas, hash dan respons. Tabel catalog_snapshots, mandates dan approvals menghubungkan daftar, tugas dan keputusan. Tabel assignments menyimpan penugasan dan tanda hidup. Settings memuat kendali global dan control_events mencatat aktivitas. Perlakukan seluruh database serta cadangannya sebagai data privat.
+
+Baca [dampak migrasi dan prosedur pemulihan](../changes/2026-12-14-phase-1.md#pemulihan) sebelum memperbarui workspace operasional.

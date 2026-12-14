@@ -20,3 +20,5 @@ Tes membuat SQLite dan room di direktori sementara. Runner fixture memakai data 
 | Perbaikan proyeksi dan state ilegal | Checkpoint membuat ulang JSON dan FSM menolak lompatan yang tidak diizinkan. |
 
 Pemeriksaan ini menguji engine dengan fixture. Saat memasang runner atau provider yang sungguhan, lakukan uji integrasi pada akun dan workspace yang sesuai.
+
+[Regresi Core](test_core.py) menjalankan CLI pada workspace sementara dengan worker lambat, proses gagal, dua bounty, revisi, migrasi dan permintaan berulang. [Tes workflow](test_workflow.py) memakai waktu sintetis untuk memeriksa tengah malam WIB serta tiga review gagal berturut-turut. Lihat [riwayat](../changes/README.md) untuk acuan dan batas pengujian.

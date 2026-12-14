@@ -3,6 +3,8 @@
 import json
 import sqlite3
 
+from .migrate import migrate
+
 from control.orchestrator.state_machine import check_transition
 
 
@@ -14,20 +16,27 @@ class Store:
         self.db.execute("PRAGMA journal_mode = WAL")
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.execute("PRAGMA synchronous = FULL")
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS rooms (
-                bounty_id TEXT PRIMARY KEY,
-                status TEXT NOT NULL,
-                payload TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS events (
-                id INTEGER PRIMARY KEY,
-                bounty_id TEXT NOT NULL REFERENCES rooms(bounty_id),
-                at TEXT NOT NULL,
-                status TEXT NOT NULL,
-                detail TEXT NOT NULL
-            );
-        """)
+        migrate(self.db, path)
+        self.request = None
+        self.operator = "owner"
+
+    def audit(self, now, kind, detail):
+        with self.db:
+            self.db.execute("INSERT INTO control_events(at, request, kind, detail) VALUES (?,?,?,?)",
+                            (now, self.request, kind, json.dumps(detail)))
+
+    def flags(self):
+        row = self.db.execute("SELECT data FROM settings WHERE id=1").fetchone()
+        return json.loads(row[0]) if row else dict(paused=False, stopped=False, submit_paused=False)
+
+    def workers(self):
+        return [dict(row) for row in self.db.execute(
+            "SELECT id,bounty,role,action,started,heartbeat,expires FROM assignments WHERE state='active'")]
+
+    def record_mandate(self, key, controls, now):
+        if controls and controls.get("mandate_id"):
+            self.db.execute("INSERT OR IGNORE INTO mandates VALUES(?,?,?,?,?)",
+                            (controls["mandate_id"], key, now, self.request, json.dumps(controls)))
 
     def close(self):
         self.db.close()
@@ -40,8 +49,9 @@ class Store:
             payload["controls"] = controls
         try:
             with self.db:
-                self.db.execute("INSERT INTO rooms VALUES (?, ?, ?)",
+                self.db.execute("INSERT INTO rooms(bounty_id,status,payload) VALUES (?, ?, ?)",
                                 (bounty_id, "DISCOVERED", json.dumps(payload)))
+                self.record_mandate(bounty_id, controls, now)
                 self._event(bounty_id, now, "DISCOVERED", "Opportunity registered")
         except sqlite3.IntegrityError as exc:
             raise ValueError(f"room already exists: {bounty_id}") from exc
@@ -52,7 +62,7 @@ class Store:
 
     @staticmethod
     def _decode(row):
-        return {**json.loads(row["payload"]), "bounty_id": row["bounty_id"], "status": row["status"]}
+        return {"checkpoint_version": row["checkpoint_version"], **json.loads(row["payload"]), "bounty_id": row["bounty_id"], "status": row["status"]}
 
     def all(self):
         return [self._decode(row) for row in self.db.execute("SELECT * FROM rooms ORDER BY bounty_id")]
@@ -66,10 +76,18 @@ class Store:
     def update(self, room, status, now, detail, **changes):
         check_transition(room["status"], status, room.get("resume_to"))
         payload = {key: value for key, value in (room | changes).items()
-                   if key not in {"bounty_id", "status"}}
+                   if key not in {"bounty_id", "status", "checkpoint_version"}}
         with self.db:
-            self.db.execute("UPDATE rooms SET status = ?, payload = ? WHERE bounty_id = ?",
-                            (status, json.dumps(payload, allow_nan=False), room["bounty_id"]))
+            saved = self.db.execute(
+                "UPDATE rooms SET status=?,payload=?,checkpoint_version=checkpoint_version+1 "
+                "WHERE bounty_id=? AND checkpoint_version=?",
+                (status, json.dumps(payload, allow_nan=False), room["bounty_id"], room["checkpoint_version"]))
+            if not saved.rowcount:
+                raise ValueError("Stale checkpoint, reload the room")
+            self.record_mandate(room["bounty_id"], changes.get("controls"), now)
+            if status != room["status"] or "controls" in changes:
+                self.db.execute("UPDATE approvals SET decision='superseded',decided=? "
+                                "WHERE bounty=? AND decision IS NULL", (now, room["bounty_id"]))
             self._event(room["bounty_id"], now, status, detail)
         return self.get(room["bounty_id"])
 

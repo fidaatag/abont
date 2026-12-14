@@ -6,7 +6,7 @@ Orchestrator mengambil keputusan berdasarkan state, validitas kontrak, dan kebij
 | --- | --- |
 | [`state_machine.py`](state_machine.py) | Mendefinisikan state otomatis dan memeriksa legalitas transisi. |
 | [`scheduler.py`](scheduler.py) | Memilih satu room yang siap berdasarkan jadwal, prioritas receipt, tenggat, dan ID. |
-| [`dispatcher.py`](dispatcher.py) | Mengunci workspace, memanggil satu proses worker, memberi batas waktu, dan membaca response envelope. |
+| [`dispatcher.py`](dispatcher.py) | Memegang slot worker selama proses berjalan. Kunci kontrol dilepas selama panggilan eksternal. Cek pemilik dan versi saat hasil kembali. |
 | [`retry_manager.py`](retry_manager.py) | Menetapkan waktu percobaan berikutnya dengan backoff atau interval rekonsiliasi. |
 | [`recovery_manager.py`](recovery_manager.py) | Membuat ulang proyeksi JSON dan log dari checkpoint dan menulisnya secara atomik per file. |
 | [`contracts.py`](contracts.py) | Memvalidasi skema, mencocokkan manifest kandidat, dan menghitung quality gate. |

@@ -4,6 +4,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
+from control.core import binding, identity
+from .dispatcher import StaleResult
 from .contracts import canonical_sha, check_candidate, check_review, validate
 from .recovery_manager import project, room_path
 from .retry_manager import reconciliation_at, retry_at
@@ -23,6 +25,8 @@ def hold(room):
     if (state == "APPROVED" and room["opportunity"].get("requires_manual_post")
             and controls.get("post_attempt") != room["attempt"]):
         return "post"
+    if state == "APPROVED" and not controls.get("allow_submit"):
+        return "preview"
     if state in controls["gates"]:
         return controls["gates"][state]
     if state == "APPROVED" and controls.get("version") not in (None, room["attempt"]):
@@ -65,10 +69,16 @@ class Engine:
         return self.sync(self.store.get(opportunity["bounty_id"]))
 
     def catalog(self, chat=False):
+        flags = self.store.flags()
+        if flags["paused"] or flags["stopped"] or self.store.workers():
+            raise ValueError("Scout belum tersedia. Periksa /workers dan /status")
         context = {"budget": self.budget, "remaining_cost_usd": 0, "submission": self.submission}
         if chat:
             context["chat"] = True
         catalog, cost = self.worker.call("scout", "discover", self.workspace, context)
+        flags = self.store.flags()
+        if flags["stopped"] or flags["paused"]:
+            raise ValueError("Pencarian ditahan oleh operator")
         if cost:
             raise ValueError("discovery adapter must report zero cost")
         validate("catalog", catalog)
@@ -77,18 +87,51 @@ class Engine:
             raise ValueError("discovery returned duplicate bounty IDs")
         return catalog
 
+    def import_controls(self):
+        if self.submission["mode"] == "live":
+            return {"allow_submit": False, "gates": {"APPROVED": "preview"},
+                    "mandate_id": identity("mandate"), "action": "import"}
+        return None
+
     def discover(self):
         catalog = self.catalog()
         existing = {room["bounty_id"] for room in self.store.all()}
-        return [self.add(item) for item in catalog if item["bounty_id"] not in existing]
+        return [self.add(item, self.import_controls()) for item in catalog if item["bounty_id"] not in existing]
 
     def tick(self, bounty_id=None):
-        room = self.store.get(bounty_id) if bounty_id else select([r for r in self.store.all() if not hold(r)], self.clock(), self.budget)
-        if room is None or room["status"] not in AUTOMATIC or hold(room):
+        flags = self.store.flags()
+        if self.store.workers():
             return None
+
+        def ready(r):
+            if r["status"] not in AUTOMATIC or hold(r):
+                return False
+            if r["status"] in {"RECONCILING", "SUBMITTED"}:
+                return True
+            if flags["paused"] or flags["stopped"]:
+                return False
+            return not (flags["submit_paused"] and r["status"] in {"APPROVED", "SUBMITTING"})
+
+        rooms = [self.store.get(bounty_id)] if bounty_id else self.store.all()
+        room = select([r for r in rooms if ready(r)], self.clock(), self.budget)
+        if room is None:
+            return None
+        controls = room.get("controls", {})
+        if room["status"] in {"APPROVED", "SUBMITTING"} and controls:
+            if not controls.get("allow_submit"):
+                return None
+            if room["mode"] == "live" and not self.submission.get("account_id"):
+                raise ValueError("Set account_id pada submission.json sebelum kirim live")
+            if controls.get("approval_digest") and controls["approval_digest"] != binding(room, "preview", self):
+                raise ValueError("Kandidat atau policy berubah. Periksa kembali approval")
+            if controls.get("policy_sha") and controls["policy_sha"] != canonical_sha(
+                    [self.budget, self.quality, self.submission]):
+                raise ValueError("Policy berubah. Periksa kembali mandat")
         if room["mode"] != self.submission["mode"]:
             raise ValueError("restore the room submission mode or use a separate workspace")
         state = room["status"]
+        if state in BEFORE_SEND and controls.get("max_cost_usd", self.budget["max_cost_usd"]) < self.budget["max_cost_usd"]:
+            raise ValueError("Budget saat ini melebihi mandat")
         if state in BEFORE_SEND and not within_deadline(room, self.clock(), self.budget):
             return self.save(room, "EXPIRED", "Deadline buffer has been reached")
         if room.get("not_before") and parse_time(room["not_before"]) > self.clock():
@@ -105,7 +148,10 @@ class Engine:
             "APPROVED": self.prepare_submission, "SUBMITTING": self.send,
             "RECONCILING": self.reconcile, "SUBMITTED": self.await_result,
         }
-        return routes[state](room)
+        try:
+            return routes[state](room)
+        except StaleResult:
+            return None
 
     def call(self, room, role, action, schema, timeout_override=None):
         context = {
@@ -197,6 +243,11 @@ class Engine:
                          execution_history=[*room["execution_history"], execution], failures=0, not_before=None)
 
     def revise(self, room, message, **fields):
+        controls = dict(fields.get("controls", room.get("controls", {})))
+        if controls.get("approval_digest"):
+            controls.pop("approval_digest")
+            controls.update(allow_submit=False, version=None, gates=dict(controls["gates"], APPROVED="preview"))
+            fields["controls"] = controls
         limit = self.budget["max_revisions"]
         if room["attempt"] > min(limit, room.get("controls", {}).get("max_revisions", limit)):
             return self.save(room, "FAILED", "Revision limit reached. " + message, **fields)

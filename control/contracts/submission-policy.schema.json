@@ -3,6 +3,7 @@
   "title": "ABONT submission-policy",
   "type": "object",
   "properties": {
+    "account_id": {"type": "string", "minLength": 1, "maxLength": 128},
     "mode": {
       "enum": [
         "simulation",
