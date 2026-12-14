@@ -59,3 +59,7 @@ Transisi SUBMITTING → APPROVED mengembalikan kandidat ke preview jika izin dar
 ## Profil per peran
 
 [Runtime](runtime.py) menyelesaikan pemetaan statis sebelum mengambil slot. [Dispatcher](dispatcher.py) mencatat pilihan saat claim dan menyimpan laporan pada assignment. [Engine](engine.py) menahan hasil bila identitas berbeda atau tidak valid. Biaya terlapor tetap masuk checkpoint. Sesi rekaman memakai profil Executor sampai revisi selesai. [Kontrak dan pemulihan](../adapters/README.md#model-per-peran).
+
+## Interaksi jarak jauh
+
+CLI dan Telegram memakai Core serta checkpoint yang sama. Persetujuan Telegram per room untuk live mengikat hash eksekusi dan ID approval tahap authorize. [Notifikasi](../adapters/notifications.py) dikirim di luar transaksi. Kegagalan balasan tidak mengubah status pekerjaan atau intent. [Pemulihan](../adapters/README.md#keputusan-dan-notifikasi).

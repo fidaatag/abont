@@ -10,6 +10,8 @@ Fase 2 menyimpan versi kandidat dan memeriksa identitas paket hingga receipt. [K
 
 Fase 3 mendukung [satu profil atau model berbeda per peran](control/adapters/README.md#model-per-peran). Gunakan `/doctor` untuk melihat konfigurasi dan `/context A` untuk membandingkan permintaan dengan laporan adapter. [Uji lokal fase 3](control/changes/2026-12-14-phase-3.md) memakai profil sintetis.
 
+Fase 4 menyatukan kontrol CLI dan [Telegram privat](control/adapters/README.md#antrean-chat). Pemilik bisa memeriksa progres, menjeda pekerjaan dan memutuskan versi yang akan dikirim. [Bukti lokal](control/changes/2026-12-14-phase-4.md) memakai API Telegram tiruan.
+
 ## Cara pakai ABONT
 
 Coba alur manual berikut dari root repo setelah [memasang dependensi](#coba-simulasi-lokal). Gunakan workspace baru untuk setiap latihan. Contoh lokal menyediakan satu landing page sintetis seharga $2. Perintah kedua menjalankan build, review, revisi, dan pengiriman simulasi.

@@ -553,11 +553,14 @@ class Engine:
                   "mode": room["intent"]["mode"]}
         return self.save(room, "COMPLETED", "Final bounty result recorded", result=result)
 
-    def authorize(self, room, sha):
+    def authorize(self, room, sha, approval=None):
         if (room["status"] != "WAITING_HUMAN" or room.get("resume_to") != "APPROVED"
                 or self.submission["mode"] != "live" or sha != canonical_sha(room["execution"])):
             raise ValueError("no pending live approval for this execution")
         artifacts.verify(room_path(self.workspace, room["bounty_id"]), room)
+        if approval:
+            from control.core import Core
+            Core(self).approval(room, "authorize", decision="authorize", expected=approval)
         return self.save(room, "APPROVED", "Operator approved this exact execution for live submission",
                          authorized_package=canonical_sha(evidence.identity(room, self.submission)),
                          live_approved_sha=sha, resume_to=None, not_before=None)

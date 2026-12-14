@@ -85,7 +85,7 @@ Versi lama wrapper Hermes mempunyai jalur internal ABONT_SESSION_RUNNER dan ABON
 
 ## Telegram
 
-Siapkan token bot di `ABONT_TELEGRAM_TOKEN` dan ID pemilik chat privat di `ABONT_TELEGRAM_CHAT_ID`. Simpan keduanya sebagai variabel lingkungan pada host. Interface menerima pesan dari ID dan chat privat yang sama.
+Siapkan token bot di `ABONT_TELEGRAM_TOKEN` dan ID pemilik chat privat di `ABONT_TELEGRAM_CHAT_ID`. Simpan keduanya sebagai variabel lingkungan pada host. ID pengirim dan chat privat harus sama dengan ID pemilik. Pesan bot, terusan, grup dan pesan melalui bot lain diabaikan. Gunakan satu bot per workspace.
 
 ```sh
 python -m control.adapters.telegram --workspace /path/abont-work
@@ -97,7 +97,7 @@ Perintah tersebut long-poll satu batch. Supervisor dapat memanggilnya kembali. J
 | --- | --- |
 | `/status [BOUNTY_ID]` | Tampilkan status workspace atau satu room. |
 | `/resume BOUNTY_ID` | Buka checkpoint yang dapat dilanjutkan. |
-| `/authorize BOUNTY_ID SHA256` | Setujui kandidat yang sedang menunggu persetujuan live. |
+| `/authorize BOUNTY_ID SHA256 ap-ID` | Setujui kandidat yang sedang menunggu persetujuan live. |
 
 Interface Telegram memakai command CLI yang sama dengan operator lokal. Orchestrator menjalankan review, transport, dan jadwal. [Telegram Bot API](https://core.telegram.org/bots/api)
 
@@ -110,7 +110,20 @@ python -m control.adapters.telegram --workspace .runtime/chat --chat
 python -m control.adapters.telegram --workspace .runtime/chat --cycle
 ```
 
-Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Respons Telegram berupa JSON terbatas 3500 karakter. Pakai /progress dengan ID lengkap untuk detail satu pekerjaan. Selama proses worker berjalan, kunci kontrol dilepas agar polling status dan jeda tetap dapat masuk.
+Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Balasan menggunakan ringkasan hingga 3500 karakter. `/status` menampilkan kontrol dan worker. `/progress ID` memuat judul, versi, review bila tersedia dan tindakan pada checkpoint. Lokasi preview menunjuk berkas di host. Lampiran dan tombol belum tersedia. Gunakan CLI lokal untuk log lengkap. Selama proses worker berjalan, kunci kontrol dilepas agar polling status dan jeda tetap dapat masuk. Pencarian yang dijalankan langsung oleh poller dapat menunda batch berikutnya.
+
+### Keputusan dan notifikasi
+
+1. Lakukan `/scout` lalu `Garap A sampai preview`. Alias merujuk daftar bersama. Gunakan ID penuh bila daftar berubah. Pesan Telegram masuk melalui `chat --enqueue`. Cycle terpisah memajukan pekerjaan.
+2. Baca `/progress ID` dari kanal mana pun. Pada Telegram gunakan `/approve ID ap-ID` untuk pilihan atau rencana. Untuk mengizinkan pengiriman kandidat, periksa paket dan gunakan `/submit ID v2 ap-ID` dengan nomor dan ID aktual. Jika live meminta izin per room berikutnya, gunakan `/authorize ID SHA256 ap-ID` dengan hash eksekusi dan ID baru dari checkpoint itu. Pada mode terbatas tanpa `--chat`, gunakan `/status ID` untuk melihat rincian.
+3. Jika CLI meminta revisi, approval lama ditutup. Cek lagi status sebelum bertindak. `/pause ID` menahan room dan membuat hasil worker sebelumnya kedaluwarsa. `/pause` global menahan dispatch baru. Keduanya tidak menjamin proses eksternal langsung berhenti.
+4. Poller menyimpan balasan sebelum memajukan cursor. Cycle mencatat notifikasi checkpoint dalam transaksi SQLite yang sama dengan perubahan room. Pengiriman dilakukan setelah transaksi. Poll dan cycle memeriksa antrean. Untuk mengirim ulang saja, jalankan perintah berikut dengan workspace dan policy yang sama.
+
+```sh
+python -m control.adapters.telegram --workspace .runtime/chat --flush
+```
+
+Setiap putaran mengirim maksimal 20 notifikasi pemilik. Bila respons pengiriman hilang setelah Telegram menerima pesan, notifikasi bisa muncul dua kali. `--flush` tidak memanggil worker atau transport MakeFun. Bila proses berhenti di tengah permintaan, lihat `/status` dan log lokal sebelum memberi instruksi baru. Simpan token di environment host, jauh dari Git dan pesan.
 
 ## Audit lokal sebelum integrasi
 

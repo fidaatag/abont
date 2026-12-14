@@ -41,6 +41,7 @@ def parser():
     approve = commands.add_parser("authorize")
     approve.add_argument("bounty_id")
     approve.add_argument("sha256")
+    approve.add_argument("approval_id", nargs="?", default=argparse.SUPPRESS)
     final = commands.add_parser("result")
     final.add_argument("bounty_id")
     final.add_argument("outcome", choices=["WON", "LOST", "CANCELLED"])
@@ -98,6 +99,8 @@ def perform(engine, args):
         from control.chat import Session
         session = Session(engine)
         if args.action == "cycle":
+            if args.source_id.startswith("telegram-"):
+                session.core.watch_cycle(args.source_id)
             return session.cycle()
         return session.handle(args.message, args.enqueue)
 
@@ -123,7 +126,10 @@ def perform(engine, args):
     if args.action == "repair-files":
         return summary(engine.sync(room))
     if args.action == "authorize":
-        return summary(engine.authorize(room, args.sha256))
+        approval = getattr(args, "approval_id", None)
+        if args.source_id.startswith("telegram-") and not approval:
+            raise ValueError("Lampirkan ap-ID dari /progress untuk keputusan ini")
+        return summary(engine.authorize(room, args.sha256, approval))
     if args.action == "result":
         return summary(engine.record_result(room, args.outcome, args.source))
     return summary(engine.resume(room))

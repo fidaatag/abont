@@ -31,11 +31,25 @@ class Core:
     def now(self):
         return self.engine.clock().isoformat()
 
+    def watch_cycle(self, recipient):
+        from control.orchestrator.engine import hold
+
+        def notify(room):
+            if hold(room) or room["status"] in {
+                    "WAITING_HUMAN", "AWAITING_RESULT", "BLOCKED", "FAILED", "EXPIRED", "REJECTED"}:
+                key = f"job-{room['bounty_id']}-{room['checkpoint_version']}"
+                self.store.enqueue(recipient, key, room=room)
+
+        self.store.notify = notify
+
     def context(self, room):
         from control.orchestrator.engine import hold
 
         info = {key: room.get(key) for key in ("bounty_id", "status", "attempt", "mode", "cost_usd")}
+        info["title"] = room["opportunity"].get("title")
         info["waiting"] = hold(room)
+        if room["status"] == "WAITING_HUMAN" and room.get("resume_to") == "APPROVED":
+            info["waiting"] = "authorize"
         info["account_id"] = self.engine.submission.get("account_id")
         info["runtime"] = room.get("runtime")
         if room.get("runtime_sha"):
@@ -62,7 +76,7 @@ class Core:
             "APPROVED": "check submission", "SUBMITTING": "reserve send", "RECONCILING": "lookup only",
             "SUBMITTED": "await result", "AWAITING_RESULT": "record result",
         }.get(room["status"], "inspect checkpoint")
-        if info["waiting"] in {"selection", "plan", "preview"}:
+        if info["waiting"] in {"selection", "plan", "preview", "authorize"}:
             info["approval"] = self.approval(room, info["waiting"])
         info["last"] = self.store.events(room["bounty_id"])[-1]
         if room.get("controls"):

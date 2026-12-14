@@ -34,3 +34,5 @@ Gunakan [contoh room](../../rooms/example-bounty/README.md) untuk melihat file y
 Paket internal memakai [format ZIP ABONT](../adapters/README.md#audit-lokal-sebelum-integrasi). Kesamaan hash arsip dengan laporan adapter saja belum cukup. Core memeriksa daftar file dan byte terhadap manifest. Metadata pengiriman MakeFun asli harus divalidasi terpisah sesuai jenis bounty.
 
 [Identitas model fase 3](../adapters/README.md#model-per-peran) berada pada envelope proses. Skema payload peran, bukti sesi dan receipt tetap sama. Dispatcher memeriksa identitas sebelum Engine menerima payload.
+
+[Fase 4](../adapters/README.md#keputusan-dan-notifikasi) menambahkan judul dan keputusan `authorize` ke konteks operator. Keputusan Telegram mengikat `ap-ID` pada tahap, versi, paket dan policy yang relevan. Kontrak worker dan receipt tetap sama.

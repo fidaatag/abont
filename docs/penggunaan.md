@@ -575,3 +575,7 @@ Minta ABONT menghubungkan setiap temuan ke bukti. Contohnya, dua karya lolos tes
 ## Memilih model per peran
 
 Mulai dengan satu profil di [runtime.json](../control/adapters/README.md#model-per-peran). Bila perlu, pilih profil khusus untuk Executor atau Reviewer. Simpan pilihan sebelum mendaftarkan bounty. Gunakan `/doctor` untuk memeriksa profil serta executable, lalu `/context A` untuk melihat `models`. `requested` adalah ID yang diminta, `reported` berasal dari adapter bila tersedia. `unverified` berarti identitas aktual belum diketahui. Jika ada `mismatch` atau `invalid`, periksa `/diagnose A`, pulihkan konfigurasi dan perbaiki bridge sebelum `/resume A` pada pekerjaan yang diblokir. Jangan mengirim ulang ketika status sudah `RECONCILING`.
+
+## Pindah antara CLI dan Telegram
+
+Misalnya kamu memilih bounty lewat Telegram dan meminta revisi lewat CLI. Gunakan `/progress ID` untuk melihat versi baru. Salin perintah persetujuan dari checkpoint terbaru sesudah memeriksa kandidat. Telegram meminta nomor versi dan ID approval untuk submit. Gunakan `/pause ID` untuk menjeda satu pekerjaan atau `/pause` untuk menahan pekerjaan baru. Host tetap perlu aktif menjalankan poll dan cycle. Jika balasan hilang, periksa status dan gunakan [pengiriman ulang notifikasi](../control/adapters/README.md#keputusan-dan-notifikasi). Jangan mengulang instruksi kirim untuk memulihkan balasan.

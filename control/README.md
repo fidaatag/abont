@@ -29,7 +29,7 @@ Jalankan `python -m control.cli --help` dari akar checkout dengan environment Py
 | `run --max-steps 50` | Jalankan transisi berurutan sampai tidak ada yang siap atau batas langkah tercapai. |
 | `status [BOUNTY_ID]` | Baca status SQLite, nomor percobaan, biaya tercatat, dan hash eksekusi jika ada. |
 | `resume BOUNTY_ID` | Buka checkpoint `BLOCKED` atau `WAITING_HUMAN` yang dapat dipulihkan. Untuk rekonsiliasi, yang dibuka kembali adalah pencarian receipt. |
-| `authorize BOUNTY_ID SHA256` | Setujui pengiriman live untuk kandidat tertentu ketika kebijakan membutuhkan persetujuan per room. |
+| `authorize BOUNTY_ID SHA256 [ap-ID]` | Setujui pengiriman live untuk kandidat tertentu ketika kebijakan membutuhkan persetujuan per room. |
 | `repair-files BOUNTY_ID` | Buat ulang proyeksi checkpoint dari SQLite. Artefak pengguna dan bukti asli tetap disimpan di room atau backup. |
 | `result BOUNTY_ID OUTCOME --source SOURCE` | Catat hasil akhir setelah receipt. Hasil ini membawa mode room yang sama. |
 
@@ -89,3 +89,7 @@ Untuk rekaman wajib, Core menyimpan sesi sebelum build. Bila bundling terhenti, 
 Gunakan perintah lengkap seperti `Garap A sampai submit`. Syarat tambahan yang tidak dikenali, misalnya “Garap A dan submit hanya setelah gue approve”, tidak memberi izin kirim otomatis. Periksa `waiting` dan `mandate.allow_submit` di /context. Untuk menyetujui kandidat yang sudah ditinjau, tulis `/submit A v2` dengan versi aktual dan sertakan ap-ID untuk live. Bounty bernama v2 tetap membutuhkan argumen versi tersendiri.
 
 Lihat [audit fase 0–2](changes/2026-12-14-audit-0-2.md) untuk perubahan pada antrean lama, paket dan kuota harian.
+
+## Kendali lintas kanal
+
+Gunakan satu workspace, satu direktori policy dan satu akun Telegram privat. Pada [mode chat Telegram](adapters/README.md#antrean-chat), `/progress ID` menampilkan tindakan beserta ID persetujuan ketika keputusan diperlukan. Telegram mewajibkan `ap-ID` untuk `/approve`, `/submit` dan `/authorize` termasuk pada latihan. Pada CLI lokal, perilaku sebelumnya tetap tersedia. Periksa nomor versi dan tujuan sebelum menyetujui. Gunakan `--flush` pada adapter untuk mengulang pengiriman notifikasi tertunda. [Catatan fase 4](changes/2026-12-14-phase-4.md).

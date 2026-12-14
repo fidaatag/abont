@@ -24,3 +24,7 @@ Baca [dampak migrasi dan prosedur pemulihan](../changes/2026-12-14-phase-1.md#pe
 Skema SQLite tetap versi 1. Payload room menyimpan request_id, profil, session_key, sesi, draft, daftar packages dan preflight_at. File session.json serta package.json adalah proyeksi. Salin seluruh room saat mencadangkan, termasuk drafts dan versions. Karya dan bukti lama tidak bisa direkonstruksi hanya dari hash SQLite.
 
 Checkpoint lama yang sedang build tanpa identitas runtime atau kandidat tanpa paket beku dapat menjadi BLOCKED. Periksa sumber asli dan pekerjaan eksternal sebelum pemulihan. Jangan mengarang sesi, mengisi hash tebakan atau mengulang upload untuk melengkapi metadata.
+
+## Antrean notifikasi fase 4
+
+Store menambahkan tabel `notifications` secara idempoten pada skema 1. Kunci gabungan penerima dan ID notifikasi membedakan balasan per update serta perubahan per room dan checkpoint. Cycle Telegram menyimpan referensi room bersama event dan status. Balasan poll disimpan sebelum cursor beralih. Selama pengiriman jaringan, kunci workspace dan transaksi sudah dilepas. Baris dihapus setelah berhasil atau ketika versi room telah berganti. Kegagalan pengiriman mempertahankan baris untuk putaran berikut. Backup menyertakan antrean dan cursor. Jangan memindahkan antrean privat ke pemilik lain.

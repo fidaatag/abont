@@ -17,6 +17,10 @@ class Store:
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.execute("PRAGMA synchronous = FULL")
         migrate(self.db, path)
+        self.db.execute("CREATE TABLE IF NOT EXISTS notifications("
+                        "recipient TEXT, token_id TEXT, bounty TEXT, version INTEGER, reply TEXT, "
+                        "PRIMARY KEY(recipient, token_id))")
+        self.notify = None
         self.request = None
         self.operator = "owner"
 
@@ -61,6 +65,15 @@ class Store:
     def _event(self, bounty_id, now, status, detail):
         self.db.execute("INSERT INTO events(bounty_id, at, status, detail) VALUES (?, ?, ?, ?)",
                         (bounty_id, now, status, detail))
+
+        if self.notify:
+            self.notify(self.get(bounty_id))
+
+    def enqueue(self, recipient, token_id, *, room=None, reply=None):
+        # The caller owns the transaction, including the associated checkpoint.
+        self.db.execute("INSERT OR IGNORE INTO notifications VALUES(?,?,?,?,?)",
+                        (recipient, token_id, room and room["bounty_id"],
+                         room and room["checkpoint_version"], reply))
 
     @staticmethod
     def _decode(row):

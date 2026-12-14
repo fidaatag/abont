@@ -50,3 +50,7 @@ Jalankan `python -m unittest control.tests.test_phase2 -v`. Dua profil Python si
 ## Fase 3
 
 Jalankan `python -m unittest control.tests.test_phase3 -v`. [Tes profil](test_phase3.py) mencakup konfigurasi tunggal, empat profil, izin, perubahan konfigurasi, biaya, restart sesi dan identitas yang tidak diketahui, rusak atau berbeda. Pada INT-01 cocokkan laporan dengan metadata provider di host dan cek akses ditolak sebelum build. [Catatan uji](../changes/2026-12-14-phase-3.md).
+
+## Fase 4
+
+Jalankan `python -m unittest control.tests.test_phase4 -v`. [Tes lintas kanal](test_phase4.py) menggunakan proses CLI lokal, SQLite sementara dan API Telegram tiruan. Untuk INT-05, ulangi pada Mac dengan pemilik privat, pengirim lain, worker aktif, pesan terulang, versi lama dan jaringan terputus. Cek juga pemulihan notifikasi lewat `--flush` dan jumlah intent. [Bukti offline](../changes/2026-12-14-phase-4.md).

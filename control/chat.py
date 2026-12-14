@@ -296,8 +296,8 @@ class Session:
             expected = parts[-1] if parts[-1].startswith("ap-") else None
             if room["mode"] == "live" and action == "submit" and not self.engine.submission.get("account_id"):
                 raise ValueError("Set account_id di submission.json sebelum meminta approval live")
-            if room["mode"] == "live" and not expected:
-                raise ValueError("Lampirkan ap-ID dari /progress untuk keputusan live")
+            if not expected and (room["mode"] == "live" or (self.store.request or "").startswith("telegram-")):
+                raise ValueError("Lampirkan ap-ID dari /progress untuk keputusan ini")
             if options.get("paused"):
                 raise ValueError("Gunakan /resume sebelum memberi persetujuan")
             if state == "WAITING_HUMAN" and room.get("resume_to") == "APPROVED":
