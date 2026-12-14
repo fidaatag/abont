@@ -58,6 +58,13 @@ def recorded_execution(request):
 
 def generate(request):
     key = request["role"], request["action"]
+    if key == ("executor", "probe"):
+        import shutil
+        binary = os.environ.get("ABONT_HERMES_BIN", "hermes")
+        capabilities = os.environ.get("ABONT_HERMES_CAPABILITIES", "").split()
+        return {"payload": dict(available=bool(shutil.which(binary)), capabilities=capabilities,
+                                tool_version=os.environ.get("ABONT_HERMES_VERSION", "unverified"),
+                                bounty_id=request["context"]["room"]["bounty_id"]), "cost_usd": 0}
     schema = Path(request["control_path"]) / "contracts" / f"{ACTIONS[key]}.schema.json"
     if request["action"] == "discover":
         source = os.environ.get("ABONT_CATALOG_URL")

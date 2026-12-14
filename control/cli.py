@@ -2,14 +2,13 @@
 
 import argparse
 import json
-import shlex
 import sqlite3
-
-from control.core import Core
 import sys
 from pathlib import Path
 
+from control.core import Core
 from control.database.store import Store
+from control.orchestrator.runtime import load_runtime
 from control.orchestrator.contracts import CONTROL, canonical_sha
 from control.orchestrator.dispatcher import Dispatcher, workspace_lock, StaleResult
 from control.orchestrator.engine import Engine, read_policies
@@ -66,17 +65,17 @@ def main(argv=None):
         policies = read_policies(args.policies.resolve())
         if args.action == "run" and args.max_steps < 1:
             raise ValueError("--max-steps must be at least one")
+        runtime = load_runtime(args.policies, args.worker)
         read_or_control = args.action == "chat" and args.message.strip().lower().split(" ")[0] in {
             "/status", "/workers", "/jobs", "/queue", "/progress", "/history", "/policy",
             "/logs", "/doctor", "/diagnose", "/pause", "/stop", "/context"}
         if (not read_or_control and args.action in {"discover", "tick", "run", "chat", "cycle"}
-                and policies[2]["mode"] == "live" and not args.worker):
+                and policies[2]["mode"] == "live" and runtime.name == "fixture"):
             raise ValueError("live mode requires an explicitly configured worker command")
-        command = args.worker or shlex.join([sys.executable, "-m", "control.adapters.fixture"])
         with workspace_lock(workspace) as lock_fd:
             store = Store(workspace / "control/database/control.sqlite")
             try:
-                engine = Engine(workspace, store, Dispatcher(command, policies[0]["worker_timeout_seconds"],
+                engine = Engine(workspace, store, Dispatcher(runtime, policies[0]["worker_timeout_seconds"],
                                                             lock_fd), policies)
                 engine.worker.attach(store, workspace)
                 data = {k: str(v) for k, v in vars(args).items() if k not in

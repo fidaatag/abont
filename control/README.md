@@ -77,3 +77,9 @@ Parser mengenali kata kerja, rentang numerik, dan pola di tabel. Periksa filter,
 - `/context A` menampilkan versi checkpoint, mandat, tujuan, tahap berikutnya dan approval jika ada. `/context scout-ID` membuka daftar lama. Untuk mengirim versi tertentu setelah preview gunakan `/submit A v2 ap-ID`. Ganti setiap ID contoh dengan nilai respons. Dalam simulasi ID approval opsional.
 - `/workers` menunjukkan penugasan aktif. `/doctor` memeriksa SQLite, executable dan ruang kosong. `/diagnose A` merangkum status serta penugasan. `/logs 20` membaca maksimal 100 event kontrol setelah nomor 20.
 - Untuk pengulangan pesan dari aplikasi, letakkan `--source-id cli --request-id pesan-123` sebelum `chat`. Pakai ID sama untuk isi dan opsi yang sama. Telegram meneruskan update_id secara otomatis. Akses direktori workspace berarti akses pemilik.
+
+## Runtime, rekaman dan versi kandidat
+
+Gunakan [profil lokal](adapters/README.md#profil-lokal-fase-2) untuk memilih worker, perekam dan kit. Opsi `--worker` menggantikan profil lengkap. Simulasi biasa tetap bisa berjalan tanpa konfigurasi. `/context A` menunjukkan runtime, session_id bila ada, paket dan preview yang terikat ke versi.
+
+Untuk rekaman wajib, Core menyimpan sesi sebelum build. Bila bundling terhenti, periksa /diagnose A dan detail /history A. Setelah penyebab diperbaiki, /resume A memakai draft tersimpan. Pada RECONCILING, hanya periksa penerimaan dengan intent lama. Jangan membuat room baru untuk mengatasi hasil upload yang belum pasti.

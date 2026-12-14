@@ -112,6 +112,9 @@ def reviewer(room):
 def submission(room, action):
     intent = room["intent"]
     bindings = {key: intent[key] for key in ("bounty_id", "intent_id", "execution_sha256", "mode")}
+    if "package_sha256" in intent:
+        from control.orchestrator.evidence import FIELDS
+        bindings.update({k: intent[k] for k in FIELDS})
     if intent["mode"] != "simulation":
         raise ValueError("fixture refuses live submission")
     if action == "send" and os.environ.get("ABONT_FIXTURE_RECEIPT") == "pending":
@@ -138,6 +141,9 @@ def main():
         payload = scout(room)
     elif role == "research":
         payload = research(room)
+    elif role == "executor" and request["action"] == "probe":
+        payload = dict(available=True, capabilities=["development"], tool_version="fixture-1",
+                       bounty_id=room["bounty_id"])
     elif role == "executor":
         payload = executor(room, Path(request["room_path"]))
     elif role == "reviewer":

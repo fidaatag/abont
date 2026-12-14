@@ -3,6 +3,10 @@
   "title": "ABONT opportunity",
   "type": "object",
   "properties": {
+    "kit_version": {
+      "type": "string",
+      "minLength": 1
+    },
     "bounty_id": {
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",

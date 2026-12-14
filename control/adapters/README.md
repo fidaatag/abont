@@ -19,15 +19,45 @@ python -m control.cli --workspace /path/abont-work \
 
 `ABONT_HERMES_BIN` bersifat opsional. Untuk `discover` melalui Hermes, isi `ABONT_CATALOG_URL` dengan sumber yang diizinkan dan dapat diakses agen. Gunakan `add PATH` jika sudah mempunyai snapshot. Untuk mengaktifkan pengiriman nyata, atur direktori policy dan command provider sesuai bagian transport. [Referensi CLI Hermes](https://hermesagent.com/docs/reference/cli-commands)
 
-## Transport MakeFun
+## Profil lokal fase 2
 
-Pada mode simulasi, Submitter mengembalikan receipt fixture yang memiliki `mode: simulation`. Pada mode live, wrapper Hermes menjalankan command yang ditetapkan di `ABONT_MAKEFUN_SUBMITTER`. Pasang wrapper yang sesuai dengan client MakeFun dan aturan bounty yang berlaku pada akunmu. Uji akses katalog, pembuatan paket, preflight, dan receipt pada lingkungan yang disetujui.
+Tanpa runtime.json, CLI memakai fixture offline. Untuk memilih adapter, simpan contoh berikut sebagai runtime.json di direktori yang sama dengan budget.json. Ganti nama executable dengan command tepercaya di host. Contoh ini mendefinisikan antarmuka ABONT. Executable perekam dan kit harus disediakan di host dan disesuaikan dengan provider.
 
-- `submitter send` memeriksa intent, akun, syarat terbaru, dan paket. Berikan idempotency key saat provider mendukungnya. Lakukan satu pengiriman.
-- `submitter reconcile` memakai operasi baca saja. Cari receipt pada akun yang benar dan pastikan kandidat sesuai dengan intent. Hasil ambigu memakai `PENDING`.
-- Kembalikan payload [kontrak submission](../contracts/submission.schema.json). Orchestrator memeriksa binding JSON; adapter yang mengonfirmasi bahwa bukti benar-benar berasal dari provider. File receipt di mode simulasi memakai domain contoh.
+```json
+{
+  "active": "local",
+  "profiles": {
+    "local": {
+      "worker": ["python", "-m", "control.adapters.hermes"],
+      "recorder": ["/opt/abont/bin/recorder"],
+      "kit": ["/opt/abont/bin/makefun-bridge"]
+    }
+  }
+}
+```
 
-Uji instalasi transport dengan mode simulasi terlebih dahulu. Untuk live, perubahan policy dan command harus diterapkan pada workspace yang sama dengan database dan akun operator.
+Semua command memakai array argv tanpa shell. Jangan taruh rahasia di argv. `--worker` memilih satu worker lepas tanpa recorder atau kit, cocok untuk simulasi biasa. Untuk pekerjaan dengan rekaman atau live gunakan profil lengkap yang sama saat restart. Hash profil mencakup nama dan argv. Perubahan isi executable pada path yang sama perlu dicek terpisah.
+
+### Kontrak proses
+
+Setiap command menerima dua argumen tambahan ROLE ACTION dan envelope dari stdin. Gunakan `context.room` sebagai sumber identitas. Respons stdout selalu memuat payload dan cost_usd. Tiap tindakan eksternal memakai satu slot dan satu tick. Proses yang gagal tidak boleh membuat receipt sendiri.
+
+| Command | ROLE ACTION | Syarat payload |
+| --- | --- | --- |
+| worker | executor probe | bounty_id, available true, tool_version dan capabilities yang mencakup kebutuhan Scout. Hermes memakai pemeriksaan executable, ABONT_HERMES_CAPABILITIES dipisah spasi dan ABONT_HERMES_VERSION. Kemampuan ini deklaratif sampai pengujian host. |
+| kit | kit inspect | Sebelum setiap build dengan rekaman atau live, laporkan bounty_id, kit_version, compatible dan eligible true, requires_recording, human_required false, scope execution, channel dan account_id efektif untuk live. Hanya baca. |
+| recorder | session start atau session resume | Kembalikan bounty_id, session_key, session_id, parent_id, tool_version dan recording true. Start harus idempoten berdasarkan session_key. Resume harus menemukan sesi asli. |
+| recorder | session execute | Buka ID tersimpan, kerjakan dan uji di room_path. Balas dengan session_id, attempt, recording true dan execution sesuai skema. Retry memakai sesi dan attempt yang sama. |
+| kit | kit bundle | Kerjakan pada salinan draft di room_path. Tambahkan ekspor transcript di evidence dan tulis paket di package.bin. Laporan harus lulus pemeriksaan di bawah. |
+| kit | kit preflight | Baca ulang bukti, akun dan aturan tanpa upload. Wajib eligible, compatible, rules_valid dan account_verified true, kit_version, bounty_id, intent_id dan semua identitas paket. Bila ada post manual, cocokkan post_url dan post_verified true. |
+| kit | submitter send | Hanya setelah reservasi. Cocokkan akun aktif, tujuan dan hash berkas tepat sebelum upload. Gunakan package.bin di room_path/room.package.directory dan intent_id sebagai kunci idempotensi bila didukung. |
+| kit | submitter reconcile | Cari receipt pada akun dan intent tersimpan. Dilarang upload. Balas PENDING jika bukti belum pasti. |
+
+**Laporan bundle.** Kirim valid dan compatible true, bounty_id, attempt, kit_version, session_id dan parent_id sesuai checkpoint, execution_sha256 dari draft, evidence tambahan berupa daftar entri transcript, manifest_sha256 dan package_sha256. Untuk rekaman wajib kirim complete true dan scope berurutan execute, test, revise. Sertakan hanya cakupan yang benar-benar didukung. Bila aturan membutuhkan riwayat sebelum eksekusi atau aksi manusia, hentikan alur otomatis. Nilai hash manifest adalah canonical_sha daftar objek path, size dan sha256 yang diurutkan menurut path. Hash paket memakai byte asli. Lihat [validasi](../orchestrator/evidence.py) dan [contoh sintetis](../tests/phase2_worker.py).
+
+**Pengiriman.** Identitas paket mencakup account_id, submission_channel, attempt, manifest_sha256 dan package_sha256. Salin identitas ini serta bounty_id, intent_id, mode dan execution_sha256 ke payload dan receipt VERIFIED. Lihat [kontrak](../contracts/README.md). Adapter memeriksa kebenaran bukti provider, Core mencocokkan identitas dan byte lokal. Pada simulasi, submitter selalu memakai fixture. Contoh sintetis tidak boleh digunakan sebagai bukti nyata.
+
+Versi lama wrapper Hermes mempunyai jalur internal ABONT_SESSION_RUNNER dan ABONT_MAKEFUN_SUBMITTER. Dispatcher fase 2 memakai recorder dan kit dari profil secara langsung. Variabel lama saja tidak cukup. Worker tepercaya berjalan sebagai pengguna host. Direktori kerja sementara mengisolasi hasil tugas secara logis dan tidak membatasi seluruh akses OS.
 
 ## Telegram
 
@@ -56,14 +86,4 @@ python -m control.adapters.telegram --workspace .runtime/chat --chat
 python -m control.adapters.telegram --workspace .runtime/chat --cycle
 ```
 
-Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Respons Telegram berupa JSON terbatas 3500 karakter. Pakai /progress dengan ID lengkap untuk detail satu pekerjaan. Saat worker memegang lock, poller mencoba kembali pada putaran berikutnya.
-
-### Runner sesi wajib
-
-Untuk kriteria transcript, Hermes membutuhkan program eksternal tepercaya melalui `ABONT_SESSION_RUNNER`. Program menerima satu argumen aksi, membaca envelope JSON dari stdin, dan menulis JSON ke stdout. Jalankan di room yang sama. Semua biaya eksekusi termasuk biaya bukti harus tercakup dalam laporan worker.
-
-1. `start` memakai session_key per bounty. Kembalikan session_id dan recording bernilai true setelah perekaman aktif. Gunakan sesi yang sama bila dipanggil ulang setelah crash.
-2. `execute` menerima session_id dan attempt. Jalankan instruksi agent sesuai brief, simpan karya dan bukti tes di room, lalu kembalikan payload execution dan cost_usd. Gunakan pasangan session_id dan attempt untuk mengenali retry.
-3. `bundle` menerima session_id dan execution. Validasi bukti asli sesuai aturan bounty. Kembalikan valid, session_id, attempt dan evidence berisi entri transcript dengan path dan sha256. Orchestrator mencocokkan manifest dengan berkas aktual.
-
-Integrasi CLI perekam dan transport MakeFun perlu disediakan di host. Tes lokal memakai pengganti keduanya. Untuk pekerjaan yang memerlukan posting manual, transport wajib memverifikasi room.controls.post_url untuk post_attempt yang sesuai sebelum mengirim.
+Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Respons Telegram berupa JSON terbatas 3500 karakter. Pakai /progress dengan ID lengkap untuk detail satu pekerjaan. Selama proses worker berjalan, kunci kontrol dilepas agar polling status dan jeda tetap dapat masuk.

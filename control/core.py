@@ -18,7 +18,7 @@ def binding(room, gate, engine):
     controls = room["controls"]
     return canonical_sha([room["bounty_id"], controls.get("snapshot_id"), controls.get("mandate_id"),
                           gate, room["attempt"], room["opportunity"], room.get("research"),
-                          room.get("execution"), room["reviews"][-1:], controls.get("post_url"),
+                          room.get("execution"), room.get("package"), room["reviews"][-1:], controls.get("post_url"),
                           engine.quality, engine.submission, engine.budget])
 
 
@@ -37,6 +37,9 @@ class Core:
         info = {key: room.get(key) for key in ("bounty_id", "status", "attempt", "mode", "cost_usd")}
         info["waiting"] = hold(room)
         info["account_id"] = self.engine.submission.get("account_id")
+        info["runtime"] = room.get("runtime")
+        info["package"] = room.get("package")
+        info["session_id"] = (room.get("session") or {}).get("session_id")
         info["channel"] = (room.get("research") or {}).get("submission_channel")
         info["checkpoint_version"] = room["checkpoint_version"]
         info["mandate"] = {k: v for k, v in room.get("controls", {}).items() if k != "instruction"}
@@ -54,7 +57,7 @@ class Core:
         if room.get("research"):
             info["strategy"] = room["research"]["strategy"]
         if room.get("execution"):
-            info["preview"] = "rooms/" + room["bounty_id"] + "/deliverables/"
+            info["preview"] = "rooms/" + room["bounty_id"] + "/" + (room["package"]["directory"] + "/" if room.get("package") else "") + "deliverables/"
         if room["reviews"]:
             info["review"] = room["reviews"][-1]["decision"]
         if room.get("execution"):

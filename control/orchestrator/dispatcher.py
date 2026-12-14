@@ -6,7 +6,6 @@ from uuid import uuid4
 import json
 import math
 import os
-import shlex
 import signal
 import subprocess
 import time
@@ -30,8 +29,9 @@ class StaleResult(RuntimeError):
 
 
 class Dispatcher:
-    def __init__(self, command, timeout, lock_fd):
-        self.command = shlex.split(command)
+    def __init__(self, runtime, timeout, lock_fd):
+        self.runtime = runtime
+        self.command = runtime.worker
         if not self.command:
             raise ValueError("a worker command is required")
         self.timeout = timeout
@@ -95,6 +95,11 @@ class Dispatcher:
                     updated = db.execute("UPDATE assignments SET state=?,detail=? WHERE id=? "
                                          "AND owner=? AND state='active'", (state, detail, assignment, owner))
                     self.store.audit(now.isoformat(), state, {"assignment": assignment})
+                if stale and result and key and result[1]:
+                    current = self.store.get(key)
+                    self.store.update(current, current["status"], now.isoformat(),
+                                      "Late worker cost retained without accepting artifacts",
+                                      cost_usd=current["cost_usd"] + result[1])
                 if not updated.rowcount or stale:
                     raise StaleResult("Hasil terlambat. Periksa /diagnose sebelum melanjutkan")
             return result
@@ -106,8 +111,18 @@ class Dispatcher:
             "role_path": str(CONTROL / "agents" / f"{role}.md"),
             "context": context,
         }
+        mode = context["submission"]["mode"]
+        command = self.runtime.command(role, action, mode)
+        if not command:
+            raise ValueError(f"Missing command for {role}")
+        env = dict(os.environ)
+        env.pop("ABONT_TELEGRAM_TOKEN", None)
+        if role not in {"submitter", "kit"}:
+            for key in list(env):
+                if key.startswith(("MAKEFUN_", "ABONT_MAKEFUN_")):
+                    env.pop(key)
         with subprocess.Popen(
-            [*self.command, role, action], cwd=Path.cwd(), encoding="utf-8",
+            [*command, role, action], env=env, cwd=Path.cwd(), encoding="utf-8",
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             start_new_session=True, pass_fds=(self.slot_fd,),
         ) as process:

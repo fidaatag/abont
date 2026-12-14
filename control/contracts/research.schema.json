@@ -3,6 +3,25 @@
   "title": "ABONT research",
   "type": "object",
   "properties": {
+    "recording": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "execution",
+            "full"
+          ]
+        },
+        "parent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "human_required": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
     "bounty_id": {
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",

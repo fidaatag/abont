@@ -369,6 +369,8 @@ sequenceDiagram
 
 Research memeriksa apakah bounty menerima sesi yang dimulai agent, membutuhkan percakapan induk yang memicu CLI, atau mewajibkan tindakan manusia. Worker mencocokkan jenis rekaman, asal sesi, waktu mulai, dan versi karya dengan ketentuan tersebut. Bila alur agent diizinkan, worker dapat menjalankannya sendiri sampai validasi dan meneruskan paket ke Submitter.
 
+**Perilaku CLI fase 2.** Lihat /context A untuk menemukan lokasi preview dan hash paket. Paket biasa dalam simulasi berupa ZIP lokal. Untuk rekaman wajib atau live, [profil](../control/adapters/README.md#profil-lokal-fase-2) harus menyediakan kit dan, bila wajib, recorder. Jika seluruh riwayat sebelum build harus direkam, sistem menahan pekerjaan karena tidak dapat memulihkan kejadian yang sudah lewat.
+
 ### 7.2 Ketika bundler meminta bukti tambahan
 
 > Cek kenapa bundle ditolak. Pakai session yang sudah ada kalau lengkap. Lanjutkan sampai submit kalau valid.

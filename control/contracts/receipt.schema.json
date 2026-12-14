@@ -3,6 +3,26 @@
   "title": "ABONT receipt",
   "type": "object",
   "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "submission_channel": {
+      "type": "string",
+      "minLength": 1
+    },
+    "package_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
     "bounty_id": {
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
@@ -44,5 +64,19 @@
     "receipt_url",
     "verified_at"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "dependentRequired": {
+    "package_sha256": [
+      "account_id",
+      "submission_channel",
+      "manifest_sha256",
+      "attempt"
+    ],
+    "account_id": [
+      "submission_channel",
+      "package_sha256",
+      "manifest_sha256",
+      "attempt"
+    ]
+  }
 }

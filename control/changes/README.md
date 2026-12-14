@@ -2,6 +2,7 @@
 
 Satu catatan per perubahan yang bisa ditinjau sendiri. Tambahkan entri terbaru di atas. Gunakan tanggal dan jam WIB, revisi awal, gejala, alasan, file dan perilaku sebelum serta sesudah. Sertakan alur bila ada perpindahan tahap, bukti uji, keterbatasan dan cara pemulihan. Pisahkan hasil simulasi dari verifikasi provider. Gunakan data sintetis dan jangan salin token atau transkrip.
 
+- [14 Desember 2026 · Fase 2 · Runtime, sesi, bukti dan pengiriman](2026-12-14-phase-2.md)
 - [14 Desember 2026 · Sebelum fase 2 · Ruang lingkup dan audit izin](2026-12-14-pre-phase-2.md)
 - [14 Desember 2026 · Fase 1 · Core, mandat dan worker](2026-12-14-phase-1.md)
 - [14 Desember 2026 · Fase 0 · Acuan dan regresi](2026-12-14-phase-0.md)

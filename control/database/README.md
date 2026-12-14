@@ -18,3 +18,9 @@ Saat workspace lama dibuka, [migrasi](migrate.py) membuat salinan SQLite konsist
 Versi checkpoint melindungi perubahan room dan event disimpan bersama. Tabel requests menyimpan identitas, hash dan respons. Tabel catalog_snapshots, mandates dan approvals menghubungkan daftar, tugas dan keputusan. Tabel assignments menyimpan penugasan dan tanda hidup. Settings memuat kendali global dan control_events mencatat aktivitas. Perlakukan seluruh database serta cadangannya sebagai data privat.
 
 Baca [dampak migrasi dan prosedur pemulihan](../changes/2026-12-14-phase-1.md#pemulihan) sebelum memperbarui workspace operasional.
+
+## Data versi fase 2
+
+Skema SQLite tetap versi 1. Payload room menyimpan request_id, profil, session_key, sesi, draft, daftar packages dan preflight_at. File session.json serta package.json adalah proyeksi. Salin seluruh room saat mencadangkan, termasuk drafts dan versions. Karya dan bukti lama tidak bisa direkonstruksi hanya dari hash SQLite.
+
+Checkpoint lama yang sedang build tanpa identitas runtime atau kandidat tanpa paket beku dapat menjadi BLOCKED. Periksa sumber asli dan pekerjaan eksternal sebelum pemulihan. Jangan mengarang sesi, mengisi hash tebakan atau mengulang upload untuk melengkapi metadata.

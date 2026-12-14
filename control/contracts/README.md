@@ -23,3 +23,10 @@ Kontrak Draft 2020-12 mendefinisikan hubungan antar-role. Dispatcher membaca sat
 - Waktu menggunakan RFC 3339 dengan zona waktu. Log mengikuti UTC dan berasal dari DB.
 
 Gunakan [contoh room](../../rooms/example-bounty/README.md) untuk melihat file yang terhubung satu sama lain. Ketika menambah field wajib, perbarui seluruh runner, default, dan contoh lama yang masih dipakai.
+
+## Kontrak fase 2
+
+- Opportunity dapat menetapkan kit_version. Research dapat mengisi recording.scope dengan execution atau full, parent_id dan human_required. Syarat transcript tetap wajib bila requires_bundle aktif. Riwayat full dan tindakan manusia ditahan sebelum build.
+- [Laporan runtime dan kit](../adapters/README.md#kontrak-proses) diperiksa di [evidence.py](../orchestrator/evidence.py). Cek lintas objek meliputi identitas sesi, versi kit, ekspor dan hash yang dihitung kembali.
+- Intent baru mencakup platform, request_id, authority, policy_sha256, post_url, account_id, submission_channel, attempt, manifest_sha256 dan package_sha256. intent_id berasal dari canonical_sha atas seluruh field lain. Hash eksekusi tetap mewakili execution JSON, sedangkan hash paket dihitung dari file yang benar-benar dikirim.
+- Contoh lama tetap bisa dibaca skema. Untuk intent baru, engine mewajibkan kecocokan akun, tujuan, attempt dan kedua hash pada submission maupun receipt, termasuk sesudah restart. Receipt live lama yang identitasnya tidak lengkap perlu verifikasi operator.

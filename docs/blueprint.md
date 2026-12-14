@@ -1,6 +1,6 @@
 # Blueprint ABONT — satu workspace, banyak agent dan model
 
-**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 3**
+**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 4**
 
 **Ruang lingkup rilis pertama** · ABONT adalah alat pribadi untuk satu pemilik yang mengerjakan bounty MakeFun dari Mac. Satu aplikasi Python memakai SQLite lokal, satu workspace, satu scheduler dan satu worker aktif. Scout, Research, Executor, Reviewer dan Submitter menjalankan peran masing-masing secara bergantian. Model dan runtime dipilih lewat konfigurasi. CLI menjadi pintu masuk lokal dan Telegram menjadi kanal jarak jauh pertama.
 
@@ -751,7 +751,7 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 <a id="matriks"></a>
 ### 10.4 Roadmap dan matriks implementasi
 
-**Posisi per 14 Desember 2026** · Fondasi fase 0 dan 1 sudah diuji lokal. Fase 2 belum dimulai. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
+**Posisi per 14 Desember 2026** · Fase 0–2 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
 
 | Fase dan kebutuhan | Kondisi kode | Bukti internal atau kriteria berikutnya | Verifikasi eksternal |
 | --- | --- | --- | --- |
@@ -759,11 +759,11 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 | 1A · Core lokal | [Store](../control/database/store.py) dan [Core](../control/core.py) mengelola versi, pesan dan konteks | [Tes Core](../control/tests/test_core.py) mencakup migrasi, penolakan versi lama dan pesan duplikat. Request terputus masih perlu pemeriksaan operator | Restart host dan pesan asli |
 | 1B · Mandat | [Chat](../control/chat.py) dan [parser](../control/intent.py) memakai pola terbatas, snapshot, batas dan approval | Cari tanpa build, izin eksplisit, revisi v2 ke v3, kuota WIB. Instruksi ambigu perlu perintah terpisah | Periksa akun dan target sebenarnya |
 | 1C · Kendali | [Dispatcher](../control/orchestrator/dispatcher.py) memisahkan slot worker dan kunci kontrol | Pause saat sibuk, stop, heartbeat dan penolakan hasil lama. Heartbeat belum membuktikan progres model | Mac M1, proses macet dan sleep |
-| 2A · Runtime | Ada fixture dan jalur Hermes. Adapter umum masih direncanakan | Konfigurasi command dan kemampuan minimum. Uji dua adapter tiruan dengan input setara. Tolak kekurangan akses sebelum build | INT-01 |
-| 2B · Sesi | Ada kontrak runner eksternal. Pengelolaan sesi belum lengkap | Simpan ID sebelum eksekusi. Uji restart dan revisi dengan parent session yang sama bila wajib | INT-02 |
-| 2C · Artefak dan bukti | Manifest dan riwayat JSON tersedia. Isolasi berkas tiap versi masih terbuka | Uji hasil terlambat terhadap byte versi disetujui, jejak biaya, hash dan bukti wajib | INT-02, INT-03 |
-| 2D · Kit MakeFun | Validasi kit aktual belum dibuktikan | Uji respons kit sintetis untuk versi tak cocok, transcript hilang dan paket yang berubah. Tahan pengiriman yang gagal validasi | INT-03 |
-| 2E · Pengiriman | [Engine](../control/orchestrator/engine.py) menyimpan intent dan rekonsiliasi. Transport aktual belum diuji | Ikat paket final, akun dan tujuan. Setelah reservasi, uji hasil tak pasti dengan lookup tanpa send ulang | INT-04 |
+| 2A · Runtime | [Profil lokal](../control/orchestrator/runtime.py) menetapkan worker, recorder dan kit | Dua profil sintetis memberi hash eksekusi sama. Perubahan profil ditolak selama job aktif. Pemeriksaan Hermes masih deklaratif | INT-01 tertunda |
+| 2B · Sesi | [Engine](../control/orchestrator/engine.py) menyimpan session_key dan ID sebelum build | Restart dan revisi memakai ID yang sama. Sesi berubah dan rekaman yang membutuhkan riwayat sebelumnya ditahan | INT-02 tertunda |
+| 2C · Artefak dan bukti | [Versi terpisah](../control/orchestrator/artifacts.py), draft dan paket dengan hash | Tes worker terlambat menjaga kandidat dan mencatat biaya. Perubahan paket membatalkan jalur kirim | INT-02 dan INT-03 tertunda |
+| 2D · Kit MakeFun | [Kontrak adapter](../control/adapters/README.md#kontrak-proses) untuk inspect, bundle dan preflight | Kit sintetis menguji versi salah, bukti hilang, pengemasan ulang dari draft dan masa berlaku preflight | INT-03 tertunda |
+| 2E · Pengiriman | [Validasi identitas](../control/orchestrator/evidence.py) mengikat paket, akun, tujuan dan versi | Receipt dari akun lain ditolak. Lookup sesudah restart tidak mengulang send. [Bukti uji](../control/changes/2026-12-14-phase-2.md) | INT-04 tertunda |
 | 3 · Model per peran | Direncanakan | Pilih profil lewat konfigurasi. Satu profil juga sah. Catat perbedaan model yang diminta dan yang bisa dibuktikan | INT-01 |
 | 4 · Kendali jarak jauh | CLI dan [Telegram privat](../control/adapters/telegram.py) tersedia sebagian | Uji pesan duplikat, versi lama, status dan pause dari kanal berbeda dengan satu Core | INT-05 |
 | 5 · Operasi hands-off | Ada satu jadwal, cycle dan kuota dasar | Simulasikan pekerjaan macet, reset WIB, restart, monitoring hasil dan laporan. Pastikan pekerjaan lain yang layak tetap maju | INT-06 |

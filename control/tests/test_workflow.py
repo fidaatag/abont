@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from control.adapters import fixture
+from control.tests import phase2_worker
 from control.database.store import Store
 from control.orchestrator.contracts import CONTROL, canonical_sha, check_review, validate
 from control.orchestrator.engine import Engine, read_policies
@@ -29,7 +30,9 @@ class Worker:
         if role == "scout":
             return fixture.scout(room), 0
         if role == "research":
-            return fixture.research(room), 0
+            return phase2_worker.research(room), 0
+        if role in {"session", "kit"}:
+            return phase2_worker.report(role, action, room_dir, room), 0
         if role == "executor":
             return fixture.executor(room, room_dir), self.execution_cost
         if role == "reviewer":
@@ -158,7 +161,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.worker.calls, [])
 
     def test_live_approval_is_bound_to_exact_candidate(self):
-        self.policies[2]["mode"] = "live"
+        self.policies[2].update(mode="live", account_id="synthetic")
         self.engine.add(self.opportunity)
         room = self.advance("WAITING_HUMAN")
         with self.assertRaisesRegex(ValueError, "pending live approval"):

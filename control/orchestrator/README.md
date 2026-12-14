@@ -39,3 +39,15 @@ Sebelum pengiriman, peluang bisa mencapai `REJECTED` jika Scout atau Research me
 ## Retry dan repair
 
 Kegagalan tahap lokal yang dapat diulang memakai backoff terbatas dan tetap pada checkpoint sebelumnya. Kesalahan yang sudah mencapai batas menjadi `FAILED`. Jika proses berhenti antara commit SQLite dan penulisan JSON, `repair-files` atau langkah berikutnya memproyeksikan ulang file. Gunakan [panduan database](../database/README.md) jika artefak sebenarnya juga hilang.
+
+## Checkpoint tambahan fase 2
+
+| State | Langkah internal per tick |
+| --- | --- |
+| PLANNED atau REVISION_REQUIRED | [Runtime](runtime.py) memeriksa executable. Kit memeriksa akses dan aturan untuk rekaman atau live. Probe memeriksa kemampuan profil. Setiap panggilan mempunyai checkpoint terpisah. |
+| EXECUTING | Simpan sesi jika wajib, kerjakan di folder sementara, lalu simpan draft bila kit diperlukan. Pengemasan membaca salinan draft sehingga retry tidak mengulang build. |
+| REVIEWING dan APPROVED | [Artifacts](artifacts.py) memeriksa salinan preview dan versi beku. Perubahan byte memicu revisi dengan batas semula. |
+| SUBMITTING | Verifikasi ulang intent dan paket. Preflight live berlaku kurang dari 60 detik. Reservasi RECONCILING harus tersimpan sebelum satu send. |
+| RECONCILING | [Evidence](evidence.py) menetapkan identitas yang harus cocok. Recovery memakai lookup dan menahan hasil ambigu. |
+
+Satu tick tetap menjalankan maksimal satu panggilan worker. State yang sama dapat muncul beberapa kali. Periksa event dan versi checkpoint untuk membedakan kemajuan dengan retry.

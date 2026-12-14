@@ -30,4 +30,4 @@ Kembalikan [Execution](../contracts/execution.schema.json). Payload memuat `boun
 
 Perubahan setelah hash dihitung mengharuskan manifest dan bukti diperiksa lagi. [Kandidat contoh](../../rooms/example-bounty/deliverables/index.html) · [Manifest contoh](../../rooms/example-bounty/execution.json)
 
-Ikuti room.controls.instruction untuk preferensi hasil dan revisi. Untuk rekaman wajib, gunakan sesi yang dimulai runner sejak awal. Kembalikan bukti tes bersama manifest karya. Runner menambahkan bukti transcript setelah validasi.
+Ikuti room.controls.instruction untuk preferensi hasil dan revisi. Untuk rekaman wajib, gunakan sesi yang dimulai runner sejak awal. Kembalikan bukti tes bersama manifest karya. Adapter kit menambahkan bukti transcript setelah validasi pada salinan draft. Pada revisi, buat bukti uji baru. Folder kerja berisi salinan karya sebelumnya yang hash-nya masih sesuai.

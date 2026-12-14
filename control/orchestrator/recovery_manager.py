@@ -44,7 +44,7 @@ def project(workspace, room, events):
         "recorded_cost_usd": room["cost_usd"], "not_before": room.get("not_before"),
         "resume_to": room.get("resume_to"), "latest_event": events[-1],
     })
-    outputs = {"scout": "scout.json", "research": "research.json", "execution": "execution.json",
+    outputs = {"package": "package.json", "session": "session.json", "scout": "scout.json", "research": "research.json", "execution": "execution.json",
                "intent": "submission.json", "receipt": "receipt.json", "result": "result.json"}
     for key, name in outputs.items():
         if room.get(key) is not None:

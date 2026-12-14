@@ -44,6 +44,7 @@
       "registration_open": {
         "type": "boolean"
       },
+      "kit_version": {"type": "string", "minLength": 1},
       "requires_bundle": {
         "type": "boolean"
       },

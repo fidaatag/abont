@@ -3,6 +3,43 @@
   "title": "ABONT intent",
   "type": "object",
   "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "package_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "platform": {
+      "const": "makefun"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authority": {
+      "type": "string",
+      "minLength": 1
+    },
+    "post_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "policy_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "bounty_id": {
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
@@ -44,5 +81,29 @@
     "created_at",
     "review_sha256"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "dependentRequired": {
+    "package_sha256": [
+      "account_id",
+      "submission_channel",
+      "manifest_sha256",
+      "attempt",
+      "authority",
+      "request_id",
+      "platform",
+      "policy_sha256",
+      "post_url"
+    ],
+    "account_id": [
+      "submission_channel",
+      "package_sha256",
+      "manifest_sha256",
+      "attempt",
+      "authority",
+      "request_id",
+      "platform",
+      "policy_sha256",
+      "post_url"
+    ]
+  }
 }

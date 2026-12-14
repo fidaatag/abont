@@ -3,10 +3,12 @@
 import json
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 
 from control.core import binding, identity
+from . import artifacts, evidence
 from .dispatcher import StaleResult
-from .contracts import canonical_sha, check_candidate, check_review, validate
+from .contracts import canonical_sha, check_review, validate
 from .recovery_manager import project, room_path
 from .retry_manager import reconciliation_at, retry_at
 from .scheduler import parse_time, select, within_deadline
@@ -130,6 +132,13 @@ class Engine:
         if room["mode"] != self.submission["mode"]:
             raise ValueError("restore the room submission mode or use a separate workspace")
         state = room["status"]
+        runtime = getattr(self.worker, "runtime", None)
+        if runtime and room.get("runtime_sha") and room["runtime_sha"] != runtime.fingerprint:
+            raise ValueError("Restore original runtime profile")
+        if state in {"APPROVED", "SUBMITTING", "REVIEWING"} and not room.get("package"):
+            return self.save(room, "BLOCKED", "Legacy candidate needs package verification", resume_to=state)
+        if state in BEFORE_SEND and room["cost_usd"] > self.budget["max_cost_usd"]:
+            return self.save(room, "FAILED", "Recorded cost exceeds budget")
         if state in BEFORE_SEND and controls.get("max_cost_usd", self.budget["max_cost_usd"]) < self.budget["max_cost_usd"]:
             raise ValueError("Budget saat ini melebihi mandat")
         if state in BEFORE_SEND and not within_deadline(room, self.clock(), self.budget):
@@ -153,7 +162,7 @@ class Engine:
         except StaleResult:
             return None
 
-    def call(self, room, role, action, schema, timeout_override=None):
+    def call(self, room, role, action, schema, timeout_override=None, folder=None):
         context = {
             "room": room, "budget": self.budget, "quality": self.quality,
             "submission": self.submission,
@@ -169,13 +178,17 @@ class Engine:
             timeout = min(timeout, self.budget["max_execution_time_minutes"] * 60 - elapsed)
         if timeout <= 0:
             raise ValueError("no execution time remaining")
-        value, cost = self.worker.call(role, action, room_path(self.workspace, room["bounty_id"]),
+        value, cost = self.worker.call(role, action, folder or room_path(self.workspace, room["bounty_id"]),
                                        context, timeout)
         if cost:
             total = Decimal(str(room["cost_usd"])) + Decimal(str(cost))
             room.update(self.save(room, room["status"], "Worker reported cost", cost_usd=float(total)))
             if total > Decimal(str(self.budget["max_cost_usd"])) and room["status"] != "RECONCILING":
                 raise ValueError("reported cost exceeds the configured budget")
+        if schema is None:
+            if not isinstance(value, dict):
+                raise ValueError("Expected an adapter report")
+            return value
         validate(schema, value)
         if schema != "scout" and value["bounty_id"] != room["bounty_id"]:
             raise ValueError("worker result targets another bounty")
@@ -226,20 +239,96 @@ class Engine:
                          resume_to="RESEARCHING" if state == "BLOCKED" else None)
 
     def start_execution(self, room):
+        runtime = getattr(self.worker, "runtime", None)
+        needs_session = evidence.recorded(room)
+        try:
+            if runtime:
+                runtime.check(needs_session, room["mode"] == "live")
+            fingerprint = runtime.fingerprint if runtime else "in-process"
+            if room.get("runtime_sha", fingerprint) != fingerprint:
+                raise ValueError("Restore original runner profile")
+            if (needs_session or room["mode"] == "live") and room.get("kit_checked_for") != room["attempt"] + 1:
+                report = self.call(room, "kit", "inspect", None)
+                evidence.require(report, compatible=True, eligible=True, bounty_id=room["bounty_id"],
+                                 requires_recording=bool(needs_session), human_required=False,
+                                 scope="execution", channel=room["research"]["submission_channel"])
+                if room["mode"] == "live":
+                    if not self.submission.get("account_id", "").strip():
+                        raise ValueError("Configure account_id before building")
+                    evidence.require(report, account_id=self.submission["account_id"])
+                version = evidence.label(report, "kit_version")
+                if version != room["opportunity"].get("kit_version", version):
+                    raise ValueError("Incompatible kit version")
+                return self.save(room, room["status"], "Kit and recording scope checked",
+                                 runtime_sha=fingerprint, kit_checked_for=room["attempt"]+1,
+                                 kit_version=version, failures=0, not_before=None)
+            if needs_session:
+                rules = room["research"].get("recording", {})
+                if rules.get("human_required") or rules.get("scope", "execution") != "execution":
+                    raise ValueError("Recording needs human action or earlier history")
+                if not room.get("session") and (room["attempt"] or room.get("execution_history")):
+                    raise ValueError("Cannot reconstruct missing session")
+            if runtime and not room.get("capabilities"):
+                report = self.call(room, "executor", "probe", None)
+                return self.save(room, room["status"], "Runtime capabilities checked",
+                                 runtime=runtime.name, runtime_sha=fingerprint,
+                                 capabilities=evidence.capabilities(room, report), failures=0, not_before=None)
+        except (OSError, ValueError) as exc:
+            return self.save(room, "BLOCKED", str(exc), resume_to=room["status"])
         return self.save(room, "EXECUTING", "Execution attempt queued",
+                         runtime_sha=fingerprint, runtime=runtime.name if runtime else "in-process",
+                         session_key=room.get("session_key") or identity("session"),
+                         request_id=room.get("request_id") or self.store.request or identity("job"),
                          attempt=room["attempt"] + 1, execution=None, intent=None,
+                         package=None, draft=None, session_ready=False, preflight_at=None,
                          failures=0, not_before=None, live_approved_sha=None,
                          execution_started_at=room.get("execution_started_at") or self.clock().isoformat())
 
     def execute(self, room):
+        root = room_path(self.workspace, room["bounty_id"])
+        recorded = evidence.recorded(room)
+        if recorded and room.get("session_ready") and not room.get("session"):
+            return self.save(room, "BLOCKED", "Missing original recording", resume_to="EXECUTING")
+        if not room.get("runtime_sha") or not room.get("session_key"):
+            return self.save(room, "BLOCKED", "Legacy build needs original session and runtime verification",
+                             resume_to="EXECUTING")
         try:
-            execution = self.call(room, "executor", "run", "execution")
-            if execution["attempt"] != room["attempt"]:
-                raise ValueError("execution refers to the wrong attempt")
-            check_candidate(room_path(self.workspace, room["bounty_id"]), execution)
+            if recorded and not room.get("session_ready"):
+                action = "resume" if room.get("session") else "start"
+                report = self.call(room, "session", action, None)
+                session = evidence.session(room, report, self.clock().isoformat())
+                return self.save(room, "EXECUTING", "Session verified before build", session=session,
+                                 session_ready=True, failures=0, not_before=None)
+            with artifacts.stage(root, room) as working:
+                path = Path(working)
+                proof = None
+                if room.get("draft"):
+                    report = self.call(room, "kit", "bundle", None, folder=path)
+                    execution, proof = evidence.bundle(room, report, path)
+                else:
+                    if recorded:
+                        report = self.call(room, "session", "execute", None, folder=path)
+                        evidence.require(report, session_id=room["session"]["session_id"],
+                                         attempt=room["attempt"], recording=True)
+                        execution = validate("execution", report.get("execution"))
+                    else:
+                        execution = self.call(room, "executor", "run", "execution", folder=path)
+                    evidence.require(execution, attempt=room["attempt"], bounty_id=room["bounty_id"])
+                    if recorded or room["mode"] == "live":
+                        name, _ = artifacts.snapshot(root, path, execution, "drafts")
+                        return self.save(room, "EXECUTING", "Draft saved for independent packaging",
+                                         draft=dict(directory=name, execution=execution),
+                                         failures=0, not_before=None)
+                package = artifacts.freeze(root, path, execution, proof)
+            artifacts.preview(root, package, execution, room["execution_history"])
         except (OSError, ValueError) as exc:
+            if room["cost_usd"] > self.budget["max_cost_usd"]:
+                return self.failure(room, exc)
+            if room.get("draft") or (recorded and not room.get("session_ready")):
+                return self.save(room, "BLOCKED", str(exc), resume_to="EXECUTING")
             return self.failure(room, exc)
-        return self.save(room, "REVIEWING", "Candidate and file manifest captured", execution=execution,
+        return self.save(room, "REVIEWING", "Candidate and package frozen", execution=execution,
+                         package=package, packages=[*room.get("packages", []), package], draft=None,
                          execution_history=[*room["execution_history"], execution], failures=0, not_before=None)
 
     def revise(self, room, message, **fields):
@@ -256,12 +345,12 @@ class Engine:
     def review(self, room):
         try:
             folder = room_path(self.workspace, room["bounty_id"])
-            check_candidate(folder, room["execution"])
+            artifacts.verify(folder, room)
         except (OSError, ValueError) as exc:
             return self.revise(room, str(exc))
         try:
             result = self.call(room, "reviewer", "run", "review")
-            check_candidate(folder, room["execution"])
+            artifacts.verify(folder, room)
             verdict = check_review(room["execution"], room["research"], result, self.quality)
         except (OSError, ValueError) as exc:
             return self.failure(room, exc)
@@ -276,22 +365,25 @@ class Engine:
 
     def prepare_submission(self, room):
         try:
-            check_candidate(room_path(self.workspace, room["bounty_id"]), room["execution"])
+            artifacts.verify(room_path(self.workspace, room["bounty_id"]), room)
             review = check_review(room["execution"], room["research"], room["reviews"][-1], self.quality)
         except (OSError, ValueError) as exc:
             return self.revise(room, str(exc))
         mode = self.submission["mode"]
         execution_sha = canonical_sha(room["execution"])
+        if mode == "live" and not self.submission.get("account_id", "").strip():
+            return self.save(room, "BLOCKED", "Missing effective account", resume_to="APPROVED")
         if mode == "live" and self.submission["live_approval"] == "per-room":
-            if room.get("live_approved_sha") != execution_sha:
+            if (room.get("live_approved_sha") != execution_sha or
+                    room.get("authorized_package") != canonical_sha(evidence.identity(room, self.submission))):
                 return self.save(room, "WAITING_HUMAN", "Live approval required for this candidate",
                                  resume_to="APPROVED")
         intent = {
             "bounty_id": room["bounty_id"], "execution_sha256": execution_sha, "mode": mode,
-            "submission_channel": room["research"]["submission_channel"],
+            **evidence.identity(room, self.submission),
             "review_sha256": canonical_sha(review), "created_at": self.clock().isoformat(),
-            "intent_id": canonical_sha([room["bounty_id"], execution_sha, mode]),
         }
+        intent["intent_id"] = canonical_sha(intent)
         validate("intent", intent)
         return self.save(room, "SUBMITTING", "Submission intent persisted", intent=intent)
 
@@ -314,12 +406,33 @@ class Engine:
                 return self.save(room, "WAITING_HUMAN", "Approval policy changed before send",
                                  resume_to="APPROVED")
         try:
-            check_candidate(room_path(self.workspace, room["bounty_id"]), room["execution"])
+            artifacts.verify(room_path(self.workspace, room["bounty_id"]), room)
             review = check_review(room["execution"], room["research"], room["reviews"][-1], self.quality)
             if canonical_sha(review) != room["intent"]["review_sha256"]:
                 raise ValueError("review or quality policy changed after intent")
         except (OSError, ValueError) as exc:
             return self.revise(room, str(exc))
+        intent = room["intent"]
+        try:
+            evidence.require(intent, **evidence.identity(room, self.submission),
+                             execution_sha256=canonical_sha(room["execution"]), bounty_id=room["bounty_id"])
+            if canonical_sha({k:v for k,v in intent.items() if k != "intent_id"}) != intent["intent_id"]:
+                raise ValueError("Invalid intent identity")
+            if room["mode"] == "live":
+                if self.submission["live_approval"] == "per-room":
+                    expected = canonical_sha(evidence.identity(room, self.submission))
+                    if room.get("authorized_package") != expected:
+                        raise ValueError("Live permission does not cover this package")
+                if not room["package"].get("proof"):
+                    raise ValueError("Missing verified kit output")
+                stamp = room.get("preflight_at")
+                if not stamp or not 0 <= (self.clock()-parse_time(stamp)).total_seconds() < 60:
+                    report = self.call(room, "kit", "preflight", None)
+                    evidence.preflight(room, report)
+                    return self.save(room, "SUBMITTING", "Account, package and destination checked",
+                                     preflight_at=self.clock().isoformat(), not_before=None)
+        except (ValueError, OSError) as exc:
+            return self.save(room, "BLOCKED", str(exc), resume_to="SUBMITTING", preflight_at=None)
         send_time = self.clock()
         cutoff = parse_time(room["opportunity"]["deadline_at"]) - send_time
         available = cutoff.total_seconds() - self.budget["deadline_buffer_minutes"] * 60
@@ -337,12 +450,14 @@ class Engine:
             result = self.call(room, "submitter", action, "submission", timeout_override=timeout)
             intent = room["intent"]
             bindings = ("bounty_id", "intent_id", "execution_sha256", "mode")
-            if any(result[key] != intent[key] for key in bindings):
-                raise ValueError("submission result mismatches persisted intent")
+            if "package_sha256" in intent:
+                bindings += evidence.FIELDS
+            elif room["mode"] == "live":
+                raise ValueError("Legacy receipt needs manual verification")
+            evidence.require(result, **{key: intent[key] for key in bindings})
             if result["outcome"] == "VERIFIED":
                 receipt = validate("receipt", result["receipt"])
-                if any(receipt[key] != intent[key] for key in bindings):
-                    raise ValueError("receipt mismatches persisted intent")
+                evidence.require(receipt, **{key: intent[key] for key in bindings})
                 return self.save(room, "SUBMITTED", "Receipt verified for the persisted intent",
                                  receipt=receipt, not_before=None)
             if result["outcome"] == "REJECTED":
@@ -356,7 +471,9 @@ class Engine:
         return self.save(room, "RECONCILING", detail, not_before=reconciliation_at(self.clock(), self.budget))
 
     def reconcile(self, room):
-        if room["intent"]["mode"] != self.submission["mode"]:
+        if (room["intent"]["mode"] != self.submission["mode"] or
+                (room["mode"] == "live" and (not room["intent"].get("account_id") or
+                 room["intent"]["account_id"] != self.submission.get("account_id")))):
             return self.save(room, "WAITING_HUMAN", "Restore original provider mode before lookup",
                              resume_to="RECONCILING")
         room = self.save(room, "RECONCILING", "Receipt lookup reserved",
@@ -379,8 +496,9 @@ class Engine:
         if (room["status"] != "WAITING_HUMAN" or room.get("resume_to") != "APPROVED"
                 or self.submission["mode"] != "live" or sha != canonical_sha(room["execution"])):
             raise ValueError("no pending live approval for this execution")
-        check_candidate(room_path(self.workspace, room["bounty_id"]), room["execution"])
+        artifacts.verify(room_path(self.workspace, room["bounty_id"]), room)
         return self.save(room, "APPROVED", "Operator approved this exact execution for live submission",
+                         authorized_package=canonical_sha(evidence.identity(room, self.submission)),
                          live_approved_sha=sha, resume_to=None, not_before=None)
 
     def resume(self, room):

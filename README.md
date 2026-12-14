@@ -6,6 +6,8 @@ ABONT mengatur lima agent untuk mencari bounty, mempelajari syaratnya, membuat d
 
 Rilis pertama ditujukan untuk satu pemilik di Mac dengan satu worker aktif. Targetnya adalah menyelesaikan bounty MakeFun yang memenuhi policy tanpa intervensi sampai receipt dan laporan. Contoh lokal memakai simulasi. [Integrasi eksternal](control/tests/README.md#integrasi) dijadwalkan setelah implementasi fase 0–5.
 
+Fase 2 menyimpan versi kandidat dan memeriksa identitas paket hingga receipt. [Konfigurasi runtime dan kit](control/adapters/README.md#profil-lokal-fase-2) menjelaskan kebutuhan host untuk perekaman dan transport. [Hasil pengujian fase 2](control/changes/2026-12-14-phase-2.md) menggunakan data sintetis.
+
 ## Cara pakai ABONT
 
 Coba alur manual berikut dari root repo setelah [memasang dependensi](#coba-simulasi-lokal). Gunakan workspace baru untuk setiap latihan. Contoh lokal menyediakan satu landing page sintetis seharga $2. Perintah kedua menjalankan build, review, revisi, dan pengiriman simulasi.

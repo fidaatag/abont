@@ -40,3 +40,7 @@ Selama fase 0–5, gunakan SQLite sementara, worker sintetis dan respons tiruan.
 Catat commit, lingkungan, konfigurasi tanpa rahasia, ID room dan assignment, hasil yang diharapkan dan aktual serta bukti yang sudah disaring. Untuk setiap kegagalan, reproduksi secara lokal jika memungkinkan, tambah regresi, perbaiki penyebabnya dan ulangi skenario terkait. Jangan melakukan send tambahan untuk membuktikan recovery. Jika izin atau prasyarat live belum tersedia, tandai skenario tertunda.
 
 Untuk menilai hands-off, laporkan jumlah kandidat yang layak, yang mencapai receipt tanpa intervensi, yang tertahan dan yang membutuhkan bantuan. Catat alasan pengecualian sejak seleksi. Jangan mengeluarkan kegagalan setelah seleksi dari hitungan keberhasilan.
+
+## Regresi fase 2
+
+Jalankan `python -m unittest control.tests.test_phase2 -v`. Dua profil Python sintetis memakai input yang sama. [Worker uji](phase2_worker.py) membatasi titik masuk prosesnya ke simulation. Tes engine juga memakai policy berlabel live dengan transport tiruan di memori. Tidak ada permintaan jaringan. Periksa [hasil dan batas fase 2](../changes/2026-12-14-phase-2.md).

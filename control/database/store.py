@@ -43,7 +43,7 @@ class Store:
 
     def add(self, opportunity, now, mode, controls=None):
         bounty_id = opportunity["bounty_id"]
-        payload = {"opportunity": opportunity, "mode": mode, "attempt": 0, "cost_usd": 0,
+        payload = {"request_id": self.request, "opportunity": opportunity, "mode": mode, "attempt": 0, "cost_usd": 0,
                    "failures": 0, "reconcile_checks": 0, "execution_history": [], "reviews": []}
         if controls is not None:
             payload["controls"] = controls
