@@ -63,3 +63,9 @@ Transisi SUBMITTING → APPROVED mengembalikan kandidat ke preview jika izin dar
 ## Interaksi jarak jauh
 
 CLI dan Telegram memakai Core serta checkpoint yang sama. Persetujuan Telegram per room untuk live mengikat hash eksekusi dan ID approval tahap authorize. [Notifikasi](../adapters/notifications.py) dikirim di luar transaksi. Kegagalan balasan tidak mengubah status pekerjaan atau intent. [Pemulihan](../adapters/README.md#keputusan-dan-notifikasi).
+
+## Siklus fase 5
+
+[Operasi](operations.py) mengikat ID jadwal, awal, akhir dan konfigurasi ke keputusan. Periksa mandat sebelum dispatch dan ulangi batas kirim sebelum reservasi RECONCILING. Satu waktu reservasi per room menjadi sumber hitungan. Siklus latar mencatat kendala validasi sebagai `deferred` bila checkpoint belum berubah dan dapat memilih room lain. Panggilan langsung tetap melaporkan kesalahan.
+
+[Pemantauan](outcomes.py) menyimpan waktu periksa berikut sebelum memulai lookup. Hasil belum pasti tetap AWAITING_RESULT. Kesalahan dibatasi secara terpisah dari retry build dan rekonsiliasi upload. Hasil final bersumber menutup kompetisi ke COMPLETED. Klaim dan pembayaran masing-masing menambah bukti tanpa memindahkan state. [Alur operator](../README.md#operasi-berkala).

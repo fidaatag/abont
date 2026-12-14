@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from control.core import Core
+from control.orchestrator import outcomes
 from control.database.store import Store
 from control.orchestrator.runtime import load_runtime
 from control.orchestrator.contracts import CONTROL, canonical_sha
@@ -45,7 +46,14 @@ def parser():
     final = commands.add_parser("result")
     final.add_argument("bounty_id")
     final.add_argument("outcome", choices=["WON", "LOST", "CANCELLED"])
-    final.add_argument("--source", required=True)
+    for name in ("claim", "payment", "result"):
+        cmd = final if name == "result" else commands.add_parser(name, help="Record existing evidence only")
+        if name != "result":
+            cmd.add_argument("bounty_id")
+        cmd.add_argument("--source", required=True)
+        if name != "claim":
+            cmd.add_argument("--amount", required=name == "payment")
+            cmd.add_argument("--currency", required=name == "payment")
     return options
 
 
@@ -131,7 +139,10 @@ def perform(engine, args):
             raise ValueError("Lampirkan ap-ID dari /progress untuk keputusan ini")
         return summary(engine.authorize(room, args.sha256, approval))
     if args.action == "result":
-        return summary(engine.record_result(room, args.outcome, args.source))
+        return summary(engine.record_result(room, args.outcome, args.source, args.amount, args.currency))
+    if args.action in {"claim", "payment"}:
+        return summary(outcomes.followup(engine, room, args.action, args.source,
+                                         getattr(args, "amount", None), getattr(args, "currency", None)))
     return summary(engine.resume(room))
 
 

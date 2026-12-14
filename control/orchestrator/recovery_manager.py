@@ -45,7 +45,8 @@ def project(workspace, room, events):
         "resume_to": room.get("resume_to"), "latest_event": events[-1],
     })
     outputs = {"package": "package.json", "session": "session.json", "scout": "scout.json", "research": "research.json", "execution": "execution.json",
-               "intent": "submission.json", "receipt": "receipt.json", "result": "result.json"}
+               "intent": "submission.json", "receipt": "receipt.json", "result": "result.json",
+               "claim": "claim.json", "payment": "payment.json"}
     for key, name in outputs.items():
         if room.get(key) is not None:
             write_json(path / name, room[key])

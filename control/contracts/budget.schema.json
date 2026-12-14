@@ -3,6 +3,7 @@
   "title": "ABONT budget",
   "type": "object",
   "properties": {
+    "result_check_minutes": {"type": "integer", "minimum": 0, "maximum": 10080},
     "max_revisions": {
       "type": "integer",
       "minimum": 0

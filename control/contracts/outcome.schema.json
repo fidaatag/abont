@@ -1,0 +1,96 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bounty_id",
+    "receipt_id",
+    "account_id",
+    "mode",
+    "intent_id",
+    "outcome"
+  ],
+  "properties": {
+    "bounty_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "simulation",
+        "live"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "WON",
+        "LOST",
+        "CANCELLED",
+        "PENDING"
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "PENDING"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "source"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "WON"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "amount": false,
+          "currency": false
+        }
+      }
+    }
+  ],
+  "dependentRequired": {
+    "amount": [
+      "currency"
+    ],
+    "currency": [
+      "amount"
+    ]
+  }
+}

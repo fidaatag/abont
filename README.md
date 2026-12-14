@@ -12,6 +12,8 @@ Fase 3 mendukung [satu profil atau model berbeda per peran](control/adapters/REA
 
 Fase 4 menyatukan kontrol CLI dan [Telegram privat](control/adapters/README.md#antrean-chat). Pemilik bisa memeriksa progres, menjeda pekerjaan dan memutuskan versi yang akan dikirim. [Bukti lokal](control/changes/2026-12-14-phase-4.md) memakai API Telegram tiruan.
 
+Fase 5 mengatur [operasi berkala](control/README.md#operasi-berkala), kuota WIB, pemantauan hasil dan laporan. [Bukti fase 5](control/changes/2026-12-14-phase-5.md) berasal dari simulasi lokal. Untuk operasi terus-menerus, host perlu menjalankan `cycle` berkala. Belum ada layanan live yang diaktifkan.
+
 ## Cara pakai ABONT
 
 Coba alur manual berikut dari root repo setelah [memasang dependensi](#coba-simulasi-lokal). Gunakan workspace baru untuk setiap latihan. Contoh lokal menyediakan satu landing page sintetis seharga $2. Perintah kedua menjalankan build, review, revisi, dan pengiriman simulasi.

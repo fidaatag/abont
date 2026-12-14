@@ -35,12 +35,14 @@ class Core:
         from control.orchestrator.engine import hold
 
         def notify(room):
-            if hold(room) or room["status"] in {
-                    "WAITING_HUMAN", "AWAITING_RESULT", "BLOCKED", "FAILED", "EXPIRED", "REJECTED"}:
+            if hold(room) or room.get("monitor_blocked") or (room["status"] == "AWAITING_RESULT"
+                    and not room.get("result_due")) or room["status"] in {
+                    "WAITING_HUMAN", "COMPLETED", "BLOCKED", "FAILED", "EXPIRED", "REJECTED"}:
                 key = f"job-{room['bounty_id']}-{room['checkpoint_version']}"
                 self.store.enqueue(recipient, key, room=room)
 
         self.store.notify = notify
+        self.store.recipient = recipient
 
     def context(self, room):
         from control.orchestrator.engine import hold
@@ -89,8 +91,11 @@ class Core:
             info["review"] = room["reviews"][-1]["decision"]
         if room.get("execution"):
             info["execution_sha256"] = canonical_sha(room["execution"])
-        if room.get("result"):
-            info["result"] = room["result"]
+        for key in ("result", "claim", "payment", "result_due", "monitor_blocked", "not_before"):
+            if room.get(key):
+                info[key] = room[key]
+        if room.get("monitor_blocked"):
+            info["next"] = "check result source or resume monitoring"
         if room.get("receipt"):
             info["receipt"] = room["receipt"]
         return info

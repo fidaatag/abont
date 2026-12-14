@@ -21,6 +21,7 @@ class Store:
                         "recipient TEXT, token_id TEXT, bounty TEXT, version INTEGER, reply TEXT, "
                         "PRIMARY KEY(recipient, token_id))")
         self.notify = None
+        self.recipient = None
         self.request = None
         self.operator = "owner"
 

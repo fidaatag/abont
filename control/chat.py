@@ -8,7 +8,8 @@ from control.core import Core, identity, binding
 from control.intent import parse
 from control.orchestrator.contracts import canonical_sha
 from control.orchestrator.engine import hold
-from control.orchestrator.scheduler import parse_time
+from control.orchestrator import operations, outcomes
+from control.orchestrator.scheduler import parse_time, within_deadline
 from control.orchestrator.state_machine import AUTOMATIC, BEFORE_SEND
 
 MODES = {"manual", "semi-auto", "auto"}
@@ -119,7 +120,8 @@ class Session:
             raise ValueError("Gunakan /resume sebelum memasang jadwal")
         if self.state.get("schedule"):
             raise ValueError("Jadwal sudah aktif. Periksa /policy")
-        self.state["schedule"] = dict(prompt=text, action=intent.action, hours=hours, start=now.isoformat(),
+        self.state["schedule"] = dict(id=identity("schedule"), config=operations.config(self.engine),
+            target=intent.target, period_limit=intent.period_limit, prompt=text, action=intent.action, hours=hours, start=now.isoformat(),
             daily_limit=intent.daily_limit, allow_submit=intent.allow_submit,
             max_cost_usd=self.engine.budget["max_cost_usd"], timezone="Asia/Jakarta",
             next=(now+timedelta(hours=hours)).isoformat(),
@@ -174,12 +176,26 @@ class Session:
         now = self.engine.clock()
         flags = self.store.flags()
         if self.store.workers() or flags["paused"] or flags["stopped"]:
-            room = self.engine.tick()
+            room = self.engine.tick(background=True)
             return self.describe(room) if room else {"status": "IDLE"}
-        if schedule and now >= parse_time(schedule["end"]):
-            self.state.pop("schedule")
-            self.persist()
-        elif schedule and now >= parse_time(schedule["next"]):
+        for job in self.store.all():
+            if job["status"] in {"RECONCILING", "SUBMITTED"}:
+                room = self.engine.tick(job["bounty_id"], background=True)
+                if room:
+                    return self.describe(room)
+        reason = schedule and operations.finish_reason(self.engine, schedule)
+        if reason:
+            summary = dict(operations.usage(self.engine, schedule), reason=reason,
+                           target=schedule.get("target"), ended_at=now.isoformat())
+            self.state["last_schedule"] = {**self.state.pop("schedule"), **summary}
+            with self.db:
+                if self.store.recipient:
+                    self.store.enqueue(self.store.recipient, schedule.get("id") or identity("legacy"),
+                                       reply="Jadwal selesai · " + json.dumps(summary))
+                self.persist()
+            return {"status": "SCHEDULE_ENDED", "summary": summary, "period_id": schedule.get("id")}
+        if operations.valid(self.engine, schedule) and now >= parse_time(schedule["next"]):
+            schedule["last"] = now.isoformat()
             schedule["next"] = (now + timedelta(hours=schedule["hours"])).isoformat()
             self.persist()
             try:
@@ -188,23 +204,38 @@ class Session:
                 admitted = self.automatic(schedule["prompt"])
             except (ValueError, OSError):
                 return {"status": "DEFERRED", "reason": "Periksa /diagnose"}
-            if "bounty_id" in admitted and hold(admitted):
+            if "bounty_id" in admitted:
                 return self.describe(admitted)
-        room = self.engine.tick()
+            return admitted
+        # Interleave due result checks with production, even on a continuously busy queue.
+        latest = self.db.execute("SELECT status FROM events ORDER BY id DESC LIMIT 1").fetchone()
+        prefer_lookup = latest and latest[0] not in {"AWAITING_RESULT", "COMPLETED"}
+        room = outcomes.monitor(self.engine) if prefer_lookup else None
+        if not room:
+            room = self.engine.tick(background=True)
+        if not room and not prefer_lookup:
+            room = outcomes.monitor(self.engine)
         return self.describe(room) if room else {"status": "IDLE"}
 
     def automatic(self, text):
         # Only verified free, open entries qualify for unattended selection.
         rules = filters(text + " free open server")
+        intent = parse(text, "work")
+        schedule = self.state.get("schedule") if intent.interval else None
+        if intent.interval and (not operations.valid(self.engine, schedule) or schedule["prompt"] != text):
+            raise ValueError("Jadwal tidak aktif atau konfigurasi berubah")
+        counts = operations.usage(self.engine, schedule, queued=True)
+        if ((intent.daily_limit is not None and counts["daily_used"] >= intent.daily_limit)
+                or (schedule and operations.full(schedule, counts))):
+            return {"status": "QUOTA", **counts}
         items = [item for item in self.engine.catalog(chat=True)
-                 if matches(item, rules, self.engine.clock())]
+                 if matches(item, rules, self.engine.clock())
+                 and within_deadline({"opportunity": item}, self.engine.clock(), self.engine.budget)]
         self.reload()
+        if schedule and (schedule != self.state.get("schedule") or not operations.valid(self.engine, schedule)):
+            raise ValueError("Jadwal berakhir atau berubah selama pencarian")
         items.sort(key=priority)
-        rooms = self.store.all()
-        known = {room["bounty_id"] for room in rooms}
-        limit = parse(text, "work").daily_limit
-        if limit is not None and self.engine.daily_usage(include_queued=True) >= limit:
-            return {"status": "QUOTA"}
+        known = {room["bounty_id"] for room in self.store.all()}
         for item in items:
             if item["bounty_id"] not in known:
                 self.snapshot({"a": item}, rules)
@@ -232,6 +263,11 @@ class Session:
                     "max_cost_usd": self.engine.budget["max_cost_usd"],
                     "max_revisions": min(self.engine.budget["max_revisions"], intent.max_revisions
                                          if intent.max_revisions is not None else self.engine.budget["max_revisions"])}
+        if intent.interval:
+            schedule = self.state.get("schedule")
+            if not candidate or not operations.valid(self.engine, schedule) or schedule["prompt"] != text:
+                raise ValueError("Gunakan pencarian tanpa ID untuk jadwal")
+            controls.update(schedule_id=schedule["id"], schedule_end=schedule["end"])
         if intent.daily_limit is not None:
             controls["daily_limit"] = intent.daily_limit
         existing = next((r for r in self.store.all() if r["bounty_id"] == key), None)
@@ -408,13 +444,19 @@ class Session:
             return self.describe(self.store.get(target))
         if action in {"jobs", "workers", "queue", "report", "status", "policy"}:
             rooms = self.store.all()
-            if action == "report" and ("today" in text or "hari ini" in text):
+            today_only = action == "report" and ("today" in text or "hari ini" in text)
+            summary = outcomes.report(rooms, self.engine.clock(), today_only) if action == "report" else None
+            if today_only:
                 today = self.engine.clock().astimezone(WIB).date()
                 rooms = [r for r in rooms if any(parse_time(e["at"]).astimezone(WIB).date() == today
                                                 for e in self.store.events(r["bounty_id"]))]
             if action == "queue":
                 rooms = [r for r in rooms if r["status"] in AUTOMATIC and not hold(r)]
+            schedule = self.state.get("schedule")
             return {"control": self.store.flags(), "workers": self.store.workers(),
+                    "usage": operations.usage(self.engine, schedule), "report": summary,
+                    "last_schedule": self.state.get("last_schedule"),
+                    "schedule_active": bool(operations.valid(self.engine, schedule)),
                     "snapshot_id": self.state.get("snapshot_id"), "mode": self.state["mode"], "submission": self.engine.submission,
                     "budget": self.engine.budget, "schedule": self.state.get("schedule"),
                     "jobs": [self.describe(r) for r in rooms]}
@@ -427,7 +469,7 @@ class Session:
                 raise ValueError("Daftar berubah. Gunakan ID penuh")
             return [self.handle(batch[1]+" "+key+(batch[3] or ""), enqueue)
                     for key in dict.fromkeys(keys)]
-        key = self.target(text)
+        key = None if action == "work" and intent.interval else self.target(text)
         if action == "work" and not key and self.state["mode"] != "manual":
             if not re.search(r"\b(gratis|free|bounty|reward|setiap)\b", text):
                 raise ValueError("Sebutkan ID yang valid atau kriteria pencarian")

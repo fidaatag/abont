@@ -137,7 +137,14 @@ def main():
         print(json.dumps({"payload": [entry], "cost_usd": 0}))
         return
     room = request["context"]["room"]
-    if role == "scout":
+    if role == "results":
+        if room["mode"] != "simulation" or request["action"] != "lookup":
+            raise ValueError("Offline result lookup only")
+        payload = {k: room["receipt"][k] for k in ("bounty_id", "receipt_id", "intent_id", "mode", "account_id")}
+        payload["outcome"] = os.environ.get("ABONT_FIXTURE_OUTCOME", "PENDING")
+        if payload["outcome"] != "PENDING":
+            payload["source"] = "Synthetic announcement"
+    elif role == "scout":
         payload = scout(room)
     elif role == "research":
         payload = research(room)

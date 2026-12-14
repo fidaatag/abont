@@ -53,6 +53,8 @@ class Runtime:
         return self.routes["executor"]["profile"] if self.routes else self.name
 
     def command(self, role, action, mode):
+        if role == "results":
+            return self.kit if mode == "live" else (sys.executable, "-m", "control.adapters.fixture")
         if role == "kit" or (role == "submitter" and mode == "live"):
             return self.kit
         if role == "submitter":

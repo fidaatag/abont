@@ -20,6 +20,10 @@ def describe(job):
                         ("Preview lokal", "preview")):
         if job.get(field):
             lines.append(name + " " + label(job[field]))
+    if job.get("monitor_blocked"):
+        lines.append("Pemantauan tertahan. Periksa sumber hasil dan /resume ID.")
+    if job.get("result"):
+        lines.append("Hasil " + job["result"]["outcome"])
     if job.get("receipt"):
         lines.append("Receipt " + label(job["receipt"]["receipt_id"]))
     if job.get("approval"):
@@ -66,6 +70,16 @@ def render(data):
         if "mode" in data:
             lines.append(f"Mode {data['mode']} · {data['submission']['mode']} · "
                          f"maks USD {data['budget']['max_cost_usd']} · revisi {data['budget']['max_revisions']}")
+        if data.get("schedule"):
+            schedule = data["schedule"]
+            lines.append(f"Jadwal {schedule['action']} · aktif {data.get('schedule_active')} · akhir {schedule['end']}")
+            lines.append(f"Berikut {schedule['next']} · batas harian WIB {schedule.get('daily_limit')}")
+        if data.get("usage"):
+            usage = data["usage"]
+            lines.append(f"Slot hari ini {usage['daily_used']} · reset {usage['reset']} · "
+                         f"periode {usage['period_used']} · receipt periode {usage['verified']}")
+        if data.get("report"):
+            lines.append(json.dumps(data["report"], ensure_ascii=False))
         for w in data["workers"]:
             lines.append(f"{w['bounty'] or '-'} · {w['role']} · {w['action']} · {w['heartbeat']}")
         for j in data["jobs"]:
@@ -110,7 +124,8 @@ def flush(api, token, owner, workspace, policies):
                     text = None
                     with workspace_lock(workspace):
                         room = store.get(row["bounty"])
-                        if room["checkpoint_version"] == row["version"]:
+                        if (room["checkpoint_version"] == row["version"] or
+                                (room["status"] == "AWAITING_RESULT" and row["token_id"].startswith("job-"))):
                             core = Core(Engine(workspace, store, None, read_policies(policies)))
                             text = describe(core.context(room))
                 if text:

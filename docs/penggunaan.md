@@ -560,7 +560,16 @@ Pada rancangan multi-worker, dua slot yang tersedia memungkinkan A dan C berjala
 | Reward diklaim | Cocokkan bukti penerimaan dana dengan akun dan nominal |
 | Selesai tanpa menang | Bandingkan hasil resmi dengan catatan mock judgment |
 
-Pada CLI saat ini, operator mencatat hasil pengumuman melalui `result BOUNTY_ID OUTCOME --source SOURCE`. Untuk rekap pendapatan, pisahkan reward yang ditawarkan, hadiah yang sudah diumumkan, dan dana yang benar-benar diterima.
+Gunakan [cycle berkala](../control/README.md#operasi-berkala) dengan [pemantauan opsional](../control/policies/README.md#pemantauan-hasil) atau catat hasil sendiri setelah ada receipt. Contoh berikut hanya untuk latihan pada room simulasi yang sedang AWAITING_RESULT.
+
+```sh
+python -m control.cli --workspace .runtime/demo result example-bounty WON --amount 2 --currency USDC --source 'Contoh pengumuman'
+python -m control.cli --workspace .runtime/demo claim example-bounty --source 'Contoh bukti klaim'
+python -m control.cli --workspace .runtime/demo payment example-bounty --amount 1.50 --currency USDC --source 'Contoh bukti penerimaan'
+python -m control.cli --workspace .runtime/demo chat '/report today'
+```
+
+Gunakan WON, LOST atau CANCELLED sesuai sumber aktual. Jika pemantauan sudah mencatat hasil final, lewati perintah result. Claim dan payment hanya mencatat bukti yang sudah ada setelah kemenangan, masing-masing satu kali per room. Nominal pengumuman dan dana masuk boleh berbeda. `/report` memisahkan `simulation` dan `live`. `/report today` menghitung kejadian yang dicatat hari ini WIB, sedangkan `awaiting` menunjukkan jumlah room yang masih menunggu saat laporan diminta. `awarded` dan `received` dipisah per mata uang. Jangan menyertakan rahasia pada referensi bukti.
 
 ### Menutup pekerjaan
 

@@ -1,13 +1,13 @@
 """Route typed worker results through the durable MakeFun lifecycle."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 from control.core import binding, identity
 from control.intent import parse
-from . import artifacts, evidence
+from . import artifacts, evidence, operations, outcomes
 from .dispatcher import ModelError, StaleResult
 from .contracts import canonical_sha, check_review, validate
 from .recovery_manager import project, room_path
@@ -127,7 +127,7 @@ class Engine:
         existing = {room["bounty_id"] for room in self.store.all()}
         return [self.add(item, self.import_controls()) for item in catalog if item["bounty_id"] not in existing]
 
-    def tick(self, bounty_id=None):
+    def tick(self, bounty_id=None, *, background=False):
         flags = self.store.flags()
         if self.store.workers():
             return None
@@ -142,9 +142,25 @@ class Engine:
             return not (flags["submit_paused"] and r["status"] in {"APPROVED", "SUBMITTING"})
 
         rooms = [self.store.get(bounty_id)] if bounty_id else self.store.all()
-        room = select([r for r in rooms if ready(r)], self.clock(), self.budget)
-        if room is None:
-            return None
+        candidates = [r for r in rooms if ready(r)]
+        while candidates:
+            room = select(candidates, self.clock(), self.budget)
+            if room is None:
+                return None
+            try:
+                return self.advance(room)
+            except (ValueError, OSError):
+                if not background or self.store.get(room["bounty_id"])["checkpoint_version"] != room["checkpoint_version"]:
+                    raise
+                # Leave the checkpoint intact for recovery with the original configuration.
+                self.store.audit(self.clock().isoformat(), "deferred", {"bounty": room["bounty_id"],
+                                                                        "stage": room["status"]})
+                candidates.remove(room)
+        return None
+
+    def advance(self, room):
+        if room["status"] in BEFORE_SEND and not operations.allowed(self, room):
+            return self.save(room, "BLOCKED", "Schedule expired, stopped or changed", resume_to=room["status"])
         controls = room.get("controls", {})
         if room["status"] in {"APPROVED", "SUBMITTING"} and (controls or room["mode"] == "live"):
             if not permitted(room):
@@ -201,6 +217,8 @@ class Engine:
             "submission": self.submission,
             "remaining_cost_usd": max(0, self.budget["max_cost_usd"] - room["cost_usd"]),
         }
+        if role == "results":
+            context["remaining_cost_usd"] = 0
         timeout = timeout_override if timeout_override is not None else self.budget["worker_timeout_seconds"]
         if room["status"] in BEFORE_SEND:
             deadline = parse_time(room["opportunity"]["deadline_at"])
@@ -222,6 +240,8 @@ class Engine:
         if cost:
             total = Decimal(str(room["cost_usd"])) + Decimal(str(cost))
             room.update(self.save(room, room["status"], "Worker reported cost", cost_usd=float(total)))
+            if role == "results":
+                raise ValueError("Result lookup must be free")
             if total > Decimal(str(self.budget["max_cost_usd"])) and room["status"] != "RECONCILING":
                 raise ValueError("reported cost exceeds the configured budget")
         if schema is None:
@@ -429,37 +449,12 @@ class Engine:
         return self.save(room, "SUBMITTING", "Submission intent persisted", intent=intent)
 
     def daily_usage(self, include_queued=False):
-        zone = timezone(timedelta(hours=7))
-        today = self.clock().astimezone(zone).date()
-        used = set()
-        for job in self.store.all():
-            key = job["bounty_id"]
-            state = job["status"]
-            pending = state == "RECONCILING" or (
-                state == "WAITING_HUMAN" and job.get("resume_to") == "RECONCILING")
-            if pending:
-                used.add(key)
-                continue
-            started = job.get("send_reserved_at")
-            if not started and job.get("intent"):
-                # Legacy checkpoints have one reservation followed by zero or more lookups.
-                started = next((event["at"] for event in self.store.events(key)
-                                if event["status"] == "RECONCILING"), None)
-            if started and parse_time(started).astimezone(zone).date() == today:
-                used.add(key)
-            elif (include_queued and state in BEFORE_SEND and permitted(job)
-                  and not job.get("controls", {}).get("cancelled")):
-                used.add(key)
-        return len(used)
+        return operations.usage(self, operations.active(self.store), include_queued)["daily_used"]
 
     def send(self, room):
-        limit = room.get("controls", {}).get("daily_limit")
-        if limit is not None:
-            zone = timezone(timedelta(hours=7))
-            today = self.clock().astimezone(zone).date()
-            if self.daily_usage() >= limit:
-                reset = datetime.combine(today + timedelta(days=1), datetime.min.time(), zone)
-                return self.save(room, "SUBMITTING", "Daily submission quota reached", not_before=reset.isoformat())
+        wait = operations.check_send(self, room)
+        if wait:
+            return wait
         if room["intent"]["mode"] != self.submission["mode"]:
             return self.save(room, "WAITING_HUMAN", "Mode changed after intent was created", resume_to="SUBMITTING")
         if self.submission["mode"] == "live" and self.submission["live_approval"] == "per-room":
@@ -494,6 +489,9 @@ class Engine:
                                      preflight_at=self.clock().isoformat(), not_before=None)
         except (ValueError, OSError) as exc:
             return self.save(room, "BLOCKED", str(exc), resume_to="SUBMITTING", preflight_at=None)
+        wait = operations.check_send(self, room)
+        if wait:
+            return wait
         send_time = self.clock()
         cutoff = parse_time(room["opportunity"]["deadline_at"]) - send_time
         available = cutoff.total_seconds() - self.budget["deadline_buffer_minutes"] * 60
@@ -520,7 +518,7 @@ class Engine:
                 receipt = validate("receipt", result["receipt"])
                 evidence.require(receipt, **{key: intent[key] for key in bindings})
                 return self.save(room, "SUBMITTED", "Receipt verified for the persisted intent",
-                                 receipt=receipt, not_before=None)
+                                 receipt=receipt, receipt_at=self.clock().isoformat(), not_before=None)
             if result["outcome"] == "REJECTED":
                 return self.save(room, "FAILED", "Provider reports a definitive rejection", not_before=None)
             detail = "Submission receipt is pending"
@@ -544,14 +542,19 @@ class Engine:
     def await_result(self, room):
         return self.save(room, "AWAITING_RESULT", "Receipt stored, awaiting the final bounty result")
 
-    def record_result(self, room, outcome, source):
+    def record_result(self, room, outcome, source, amount=None, currency=None):
         if room["status"] != "AWAITING_RESULT":
             raise ValueError("only a room with a verified receipt can record a final result")
-        if not source.strip():
+        if outcome not in {"WON", "LOST", "CANCELLED"} or not source.strip():
             raise ValueError("a final result needs a source")
         result = {"outcome": outcome, "source": source, "recorded_at": self.clock().isoformat(),
                   "mode": room["intent"]["mode"]}
-        return self.save(room, "COMPLETED", "Final bounty result recorded", result=result)
+        value = outcomes.money(amount, currency)
+        if value and outcome != "WON":
+            raise ValueError("Only a win can record an award")
+        result.update(value)
+        return self.save(room, "COMPLETED", "Final bounty result recorded", result=result,
+                         result_due=None, monitor_blocked=False)
 
     def authorize(self, room, sha, approval=None):
         if (room["status"] != "WAITING_HUMAN" or room.get("resume_to") != "APPROVED"
@@ -566,6 +569,9 @@ class Engine:
                          live_approved_sha=sha, resume_to=None, not_before=None)
 
     def resume(self, room):
+        if room["status"] == "AWAITING_RESULT" and room.get("monitor_blocked"):
+            return self.save(room, "AWAITING_RESULT", "Operator resumed result monitoring",
+                             result_errors=0, monitor_blocked=False, result_due=self.clock().isoformat())
         target = room.get("resume_to")
         if room["status"] not in {"BLOCKED", "WAITING_HUMAN"} or target not in AUTOMATIC:
             raise ValueError("no resumable checkpoint")

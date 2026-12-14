@@ -1,6 +1,6 @@
 # Blueprint ABONT — satu workspace, banyak agent dan model
 
-**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 7**
+**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 8**
 
 **Ruang lingkup rilis pertama** · ABONT adalah alat pribadi untuk satu pemilik yang mengerjakan bounty MakeFun dari Mac. Satu aplikasi Python memakai SQLite lokal, satu workspace, satu scheduler dan satu worker aktif. Scout, Research, Executor, Reviewer dan Submitter menjalankan peran masing-masing secara bergantian. Model dan runtime dipilih lewat konfigurasi. CLI menjadi pintu masuk lokal dan Telegram menjadi kanal jarak jauh pertama.
 
@@ -364,6 +364,8 @@ flowchart TD
 ```
 
 Batas harian mengikuti zona yang benar-benar dipilih. Batas total 24 jam tetap dihitung melintasi tengah malam. Pengiriman yang belum pasti menahan slot sampai hasilnya diketahui. Jika dua dari tiga target tercapai, laporkan 2/3 dengan alasan sisanya.
+
+**Implementasi fase 5.** [Satu jadwal](../control/README.md#operasi-berkala) menggunakan kuota harian WIB per workspace dan mode, batas per periode dan target receipt unik. Kiriman yang tidak pasti tetap menahan slot. [Pemantauan](../control/orchestrator/outcomes.py) memerlukan interval eksplisit dan kit yang mendukung lookup untuk live. Klaim dan pembayaran dicatat manual berdasarkan bukti. Pengawas host, validasi sumber provider dan operasi selama 24 jam menunggu fase 6.
 
 ### Tiga batas yang harus dihitung terpisah
 
@@ -759,7 +761,7 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 
 [Audit fase 0–2](../control/changes/2026-12-14-audit-0-2.md) mencatat 66 tes lokal. Izin kirim harus cocok dengan instruksi lengkap atau keputusan eksplisit atas preview. Sebelum reservasi, periksa ulang mandat lama. Sesudah reservasi, lookup tidak menghitung kiriman baru. ZIP internal wajib cocok dengan seluruh manifest. Pada jalur MakeFun berbasis kode, commit Git dan arsip transcript native tetap perlu dibuktikan terpisah di INT-03 dan INT-04.
 
-**Posisi per 14 Desember 2026** · Fase 0–4 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
+**Posisi per 14 Desember 2026** · Fase 0–5 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
 
 | Fase dan kebutuhan | Kondisi kode | Bukti internal atau kriteria berikutnya | Verifikasi eksternal |
 | --- | --- | --- | --- |
@@ -774,8 +776,8 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 | 2E · Pengiriman | [Validasi identitas](../control/orchestrator/evidence.py) mengikat paket, akun, tujuan dan versi | Receipt dari akun lain ditolak. Lookup sesudah restart tidak mengulang send. [Bukti uji](../control/changes/2026-12-14-phase-2.md) | INT-04 tertunda |
 | 3 · Model per peran | [Profil statis](../control/orchestrator/runtime.py) dan [kontrak adapter](../control/adapters/README.md#model-per-peran) | [Satu dan empat profil sintetis](../control/changes/2026-12-14-phase-3.md), penguncian sesi, biaya, laporan berbeda dan identitas belum diketahui | INT-01 menunggu akses serta identitas provider aktual |
 | 4 · Kendali jarak jauh | CLI dan [Telegram privat](../control/adapters/telegram.py) berbagi Core dan [antrean notifikasi](../control/adapters/notifications.py) | [Simulasi lintas kanal](../control/changes/2026-12-14-phase-4.md) mencakup pesan duplikat, versi lama, status, pause dan pemulihan balasan | INT-05 menunggu bot dan host aktual |
-| 5 · Operasi hands-off | Ada satu jadwal, cycle dan kuota dasar | Simulasikan pekerjaan macet, reset WIB, restart, monitoring hasil dan laporan. Pastikan pekerjaan lain yang layak tetap maju | INT-06 |
-| 6 · Integrasi dan stabilisasi | Menunggu implementasi 0–5 selesai | Tinjau ulang kontrak lintas fase, jalankan [rencana uji](../control/tests/README.md#integrasi), perbaiki akar masalah dan ulangi regresi | Catat hasil aktual, kegagalan dan batas yang tersisa |
+| 5 · Operasi hands-off | [Jadwal dan kuota](../control/orchestrator/operations.py), [hasil dan laporan](../control/orchestrator/outcomes.py) | [Simulasi](../control/changes/2026-12-14-phase-5.md) meliputi timeout, rollover WIB, restart, periode, hasil dan pembayaran terpisah | INT-06 menunggu host dan provider |
+| 6 · Integrasi dan stabilisasi | Belum dimulai. Implementasi lokal fase 0–5 tersedia | Tinjau ulang kontrak lintas fase, jalankan [rencana uji](../control/tests/README.md#integrasi), perbaiki akar masalah dan ulangi regresi | Catat hasil aktual, kegagalan dan batas yang tersisa |
 
 **Urutan kerja.** Dahulukan satu bounty dari pencarian sampai receipt. Setiap fase memeriksa ulang pembaca dan penulis data yang berubah. Gunakan tes lokal untuk jalur sukses, gagal dan pemulihan. Simpan kekurangan yang memerlukan sistem nyata di rencana uji. Hasil lokal dan verifikasi provider memiliki status terpisah.
 

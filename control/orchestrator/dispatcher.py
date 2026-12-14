@@ -158,7 +158,7 @@ class Dispatcher:
                 env[key] = trace[field]
         if trace:
             envelope["selection"] = {k: trace[k] for k in ("profile", "provider", "model")}
-        if role not in {"submitter", "kit"}:
+        if role not in {"submitter", "kit", "results"}:
             for key in list(env):
                 if key.startswith(("MAKEFUN_", "ABONT_MAKEFUN_")):
                     env.pop(key)

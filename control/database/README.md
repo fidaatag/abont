@@ -28,3 +28,7 @@ Checkpoint lama yang sedang build tanpa identitas runtime atau kandidat tanpa pa
 ## Antrean notifikasi fase 4
 
 Store menambahkan tabel `notifications` secara idempoten pada skema 1. Kunci gabungan penerima dan ID notifikasi membedakan balasan per update serta perubahan per room dan checkpoint. Cycle Telegram menyimpan referensi room bersama event dan status. Balasan poll disimpan sebelum cursor beralih. Selama pengiriman jaringan, kunci workspace dan transaksi sudah dilepas. Baris dihapus setelah berhasil atau ketika versi room telah berganti. Kegagalan pengiriman mempertahankan baris untuk putaran berikut. Backup menyertakan antrean dan cursor. Jangan memindahkan antrean privat ke pemilik lain.
+
+## Operasi fase 5
+
+SQLite tetap memakai skema 1. `chat` menyimpan satu jadwal dan ringkasan periode terakhir yang ditutup lewat cycle. Room menyimpan ID jadwal dalam controls, waktu reservasi send, waktu konfirmasi receipt, waktu cek berikut dan hitungan kesalahan. Tabel notifikasi juga menerima ringkasan penutupan periode dari cycle Telegram. SQLite menjadi acuan untuk membuat ulang `result.json`, `claim.json` dan `payment.json`. Mandat jadwal lama tanpa ID terverifikasi perlu diperiksa kembali sebelum memulai pekerjaan baru.

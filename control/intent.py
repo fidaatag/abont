@@ -11,6 +11,8 @@ class Intent:
     max_revisions: int | None
     daily_limit: int | None
     interval: tuple | None
+    period_limit: int | None
+    target: int | None
 
 
 def explicit_send(text):
@@ -23,8 +25,8 @@ def explicit_send(text):
         r"(?:(?:setiap|tiap) \d+ jam selama \d+ jam,? )?"
         r"(?:(?:cari|carikan) (?:dan )?)?/?(?:garap|kerjakan|work) "
         r"(?P<who>.+?) (?:sampai|langsung|hingga|dan) (?:submit|kirim)"
-        r"(?:(?:[,.]? )(?:(?:maksimal|max|maks) \d+ (?:revisi|submit(?: per hari(?: wib)?)?)"
-        r"|(?:biaya|pengeluaran) \$0))*(?:[.!])?", text)
+        r"(?:(?:[,.]? )(?:(?:maksimal|max|maks) \d+ (?:revisi|submit(?: per hari(?: wib)?| selama periode)?)"
+        r"|target \d+ receipt|(?:biaya|pengeluaran) \$0))*(?:[.!])?", text)
     if not order:
         return False
     who = order["who"]
@@ -37,9 +39,9 @@ def parse(text, action):
     normalized = re.sub(r"\b(" + "|".join(numbers) + r")\b",
                         lambda m: str(numbers.index(m[0])), text)
 
-    def limit(unit):
-        values = re.findall(r"(?:maksimal|max|maks) (\d+) " + unit + r"\b", normalized)
-        if not values and re.search(r"(?:maksimal|max|maks) \S+ " + unit, normalized):
+    def limit(unit, message):
+        values = re.findall(r"(?:maksimal|max|maks) (\d+) " + unit + r"\b", message)
+        if not values and re.search(r"(?:maksimal|max|maks) \S+ " + unit, message):
             raise ValueError("Gunakan batas berupa angka")
         return min(map(int, values)) if values else None
 
@@ -59,5 +61,11 @@ def parse(text, action):
         raise ValueError("Gunakan /scout untuk mencari saja")
     if action in {"work", "execute", "plan", "research"} and "?" in text:
         raise ValueError("Pertanyaan belum menjadi instruksi. Gunakan /scout atau nyatakan tindakan tanpa tanda tanya")
+    periods = re.findall(r"(?:maksimal|max|maks) (\d+) submit selama periode\b", normalized)
+    targets = re.findall(r"\btarget (\d+) receipt\b", normalized)
+    if (periods or targets) and not interval:
+        raise ValueError("Batas periode dan target receipt memerlukan jadwal")
+    daily = re.sub(r"(?:maksimal|max|maks) \d+ submit selama periode\b", "", normalized)
     return Intent(action, action == "work" and explicit_send(normalized),
-                  limit("revisi"), limit("submit"), interval)
+                  limit("revisi", normalized), limit("submit", daily), interval,
+                  min(map(int, periods), default=None), min(map(int, targets), default=None))

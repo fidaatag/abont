@@ -36,3 +36,5 @@ Paket internal memakai [format ZIP ABONT](../adapters/README.md#audit-lokal-sebe
 [Identitas model fase 3](../adapters/README.md#model-per-peran) berada pada envelope proses. Skema payload peran, bukti sesi dan receipt tetap sama. Dispatcher memeriksa identitas sebelum Engine menerima payload.
 
 [Fase 4](../adapters/README.md#keputusan-dan-notifikasi) menambahkan judul dan keputusan `authorize` ke konteks operator. Keputusan Telegram mengikat `ap-ID` pada tahap, versi, paket dan policy yang relevan. Kontrak worker dan receipt tetap sama.
+
+[Hasil kompetisi](outcome.schema.json) diterima melalui `results lookup` setelah receipt terverifikasi. Core memeriksa kecocokan dengan room dan receipt, sumber, nominal serta mata uang. [Budget](budget.schema.json) menerima interval opsional `result_check_minutes`. [Panduan adapter](../adapters/README.md#hasil-kompetisi).

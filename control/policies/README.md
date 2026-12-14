@@ -21,3 +21,11 @@ Mode awal `simulation` memakai bukti sintetis. Mode disimpan saat room didaftark
 Mode manual, semi-auto dan auto mengatur kapan pekerjaan maju. “Garap A” berhenti di preview di ketiganya. “Garap A sampai submit” memberi izin eksplisit. Jika sudah melihat preview, gunakan /submit dengan versi yang tepat. Setiap keputusan live melalui chat memerlukan ID approval. Impor live lewat add atau discover berhenti di preview.
 
 Tetapkan `account_id` di submission.json untuk workspace live sebelum membuat mandat. Gunakan identitas akun tujuan tanpa kredensial. ID ini ikut dalam hash kebijakan. Adapter tetap bertanggung jawab memverifikasi akun yang benar-benar aktif. Perubahan kebijakan dapat menahan mandat lama.
+
+## Pemantauan hasil
+
+Tambahkan `"result_check_minutes": 60` sebagai properti `budget.json` pada salinan policy sebelum pekerjaan dimulai. Gunakan direktori yang sama lewat `--policies PATH` sepanjang operasi. Nilai 1–10080 menentukan jeda minimum dalam menit antarcek untuk satu room. Tanpa properti ini atau dengan nilai 0, hasil dicatat manual. Perubahan policy bisa membatalkan mandat yang sudah berjalan. Live memerlukan kit tepercaya dengan [lookup hasil](../adapters/README.md#hasil-kompetisi) dan akun asal.
+
+Pemeriksaan pertama dapat berlangsung pada cycle setelah AWAITING_RESULT. Hasil PENDING menunggu interval berikutnya. Kesalahan berturut-turut hingga `max_attempts_per_stage` menahan pemantauan. Setiap panggilan hanya diizinkan dengan biaya tambahan nol. Periksa konfigurasi, bukti, anggaran dan `/progress ID` sebelum `/resume ID`. Pengumuman dapat dicatat oleh operator dengan sumber yang jelas.
+
+Kuota harian dalam jadwal kerja dihitung bersama untuk room dalam mode yang sama di workspace tersebut. Gunakan workspace terpisah untuk akun berbeda. Batas per periode berlaku pada ID jadwal terkait. Reservasi dihitung ketika send dimulai. Penolakan definitif setelah reservasi tetap memakai kuota secara konservatif. Kegagalan sebelum reservasi tidak memakai kuota kirim.

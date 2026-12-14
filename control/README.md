@@ -93,3 +93,21 @@ Lihat [audit fase 0–2](changes/2026-12-14-audit-0-2.md) untuk perubahan pada a
 ## Kendali lintas kanal
 
 Gunakan satu workspace, satu direktori policy dan satu akun Telegram privat. Pada [mode chat Telegram](adapters/README.md#antrean-chat), `/progress ID` menampilkan tindakan beserta ID persetujuan ketika keputusan diperlukan. Telegram mewajibkan `ap-ID` untuk `/approve`, `/submit` dan `/authorize` termasuk pada latihan. Pada CLI lokal, perilaku sebelumnya tetap tersedia. Periksa nomor versi dan tujuan sebelum menyetujui. Gunakan `--flush` pada adapter untuk mengulang pengiriman notifikasi tertunda. [Catatan fase 4](changes/2026-12-14-phase-4.md).
+
+## Operasi berkala
+
+Satu pemilik memakai satu workspace dan akun. Contoh simulasi dari root repo berikut membuat jadwal kerja. Pencarian pertama langsung berjalan. Jalankan `cycle` berulang lewat supervisor host untuk memproses antrean dan memeriksa waktu pencarian berikutnya.
+
+```sh
+python -m control.cli --workspace .runtime/ops chat '/mode auto'
+python -m control.cli --workspace .runtime/ops chat --enqueue 'Setiap 2 jam selama 24 jam garap bounty gratis sampai submit, maksimal 3 submit per hari WIB, maksimal 4 submit selama periode, target 2 receipt'
+python -m control.cli --workspace .runtime/ops cycle
+python -m control.cli --workspace .runtime/ops chat '/policy'
+python -m control.cli --workspace .runtime/ops chat '/report today'
+```
+
+- `cari` dan `scout` hanya memperbarui katalog. Gunakan `garap` disertai izin kirim yang jelas untuk alur otomatis. Filter otomatis mensyaratkan bukti gratis, pendaftaran terbuka, waktu cukup sebelum tenggat dan tidak perlu posting manual.
+- `usage.daily_used` menghitung reservasi hari ini serta upload lama yang belum pasti. `period_used` menghitung kiriman dalam jadwal. `verified` menghitung receipt unik jadwal. Saat memilih kandidat, Core juga mempertimbangkan antrean yang sudah diberi izin. Periksa `schedule_active`, `schedule.next`, `usage.reset` dan `last_schedule`.
+- `cycle` mengutamakan rekonsiliasi, menggabungkan pencarian terlewat menjadi satu, lalu memberi giliran pada pekerjaan dan pemantauan. `run` menjalankan transisi room sampai tidak ada pekerjaan siap. Hanya `cycle` memproses jadwal berkala dan pemantauan otomatis. Jangan menjalankan dua supervisor untuk workspace yang sama.
+- Jadwal berakhir saat waktu habis, target tercapai atau batas periode habis. `/stop` menghapus jadwal. `/resume` global tidak menghidupkan kembali mandat lama. Pekerjaan terjadwal yang kehilangan izin tertahan sebelum pengiriman. Jangan mengubah hash atau intent agar pekerjaan dapat maju. Pencarian receipt yang sudah direservasi tetap berlangsung.
+- Konfigurasi pemantauan dijelaskan di [policy](policies/README.md#pemantauan-hasil). Lihat [cara mencatat bukti](../docs/penggunaan.md#hasil) dan [catatan fase 5](changes/2026-12-14-phase-5.md).

@@ -54,3 +54,7 @@ Jalankan `python -m unittest control.tests.test_phase3 -v`. [Tes profil](test_ph
 ## Fase 4
 
 Jalankan `python -m unittest control.tests.test_phase4 -v`. [Tes lintas kanal](test_phase4.py) menggunakan proses CLI lokal, SQLite sementara dan API Telegram tiruan. Untuk INT-05, ulangi pada Mac dengan pemilik privat, pengirim lain, worker aktif, pesan terulang, versi lama dan jaringan terputus. Cek juga pemulihan notifikasi lewat `--flush` dan jumlah intent. [Bukti offline](../changes/2026-12-14-phase-4.md).
+
+## Fase 5
+
+Jalankan `python -m unittest control.tests.test_phase5 -v`. [Tes operasi](test_phase5.py) memakai waktu sintetis, subprocess lokal, fixture dan SQLite sementara. Periksa [catatan bukti](../changes/2026-12-14-phase-5.md). INT-06 tetap memerlukan 24 jam nyata, sleep Mac, restart, rekonsiliasi serta kecocokan pengumuman provider. Lakukan hanya setelah peninjauan konfigurasi dan izin yang berlaku.
