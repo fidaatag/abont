@@ -1,5 +1,7 @@
 # ABONT
 
+**Pindah ke Mac untuk Phase 6** · Buka [handover Codex PC](docs/phase-6-handover.md) untuk prompt awal, pemeriksaan lokal, urutan integrasi dan kriteria lulus.
+
 ABONT mengatur lima agent untuk mencari bounty, mempelajari syaratnya, membuat dan menguji karya, lalu memeriksa apakah platform menerima hasilnya. Kamu menentukan bounty yang boleh dikerjakan, kapan perlu persetujuan, dan sejauh mana agent boleh bertindak.
 
 [Blueprint hybrid](docs/blueprint.md) · [Status per fase](docs/blueprint.md#matriks) · [Riwayat perubahan](control/changes/README.md) · [Panduan teknis pengguna](docs/penggunaan.md) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal) · [Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Pemulihan](#status-bounty-dan-pemulihan)

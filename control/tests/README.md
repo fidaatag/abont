@@ -26,6 +26,8 @@ Pemeriksaan ini menguji engine dengan fixture. Saat memasang runner atau provide
 <a id="integrasi"></a>
 ## Rencana integrasi fase 6
 
+Ikuti [handover Codex PC](../../docs/phase-6-handover.md) untuk menjalankan tahap 6A–6H di Mac. Tabel INT di bawah menjadi acuan bukti penerimaan.
+
 Selama fase 0–5, gunakan SQLite sementara, worker sintetis dan respons tiruan. Setelah implementasi lengkap, periksa konsistensi kontrak antarperan dan jalankan skenario berikut di workspace uji terpisah. Semua skenario eksternal di tabel ini **belum dijalankan**.
 
 | ID | Langkah | Bukti lulus |

@@ -12,6 +12,8 @@ ABONT menjalankan agent workflow MakeFun dengan SQLite dan room terpisah per bou
 
 ## Jika memelihara repo
 
+Untuk tugas integrasi fase 6, baca [handover Codex PC](docs/phase-6-handover.md) dan catatan terakhir di [riwayat](control/changes/README.md). Lanjutkan dari checkpoint terakhir yang terverifikasi.
+
 - Jaga sinkronisasi [FSM](control/orchestrator/README.md), [kontrak](control/contracts/README.md), dan [kebijakan](control/policies/README.md). Perlakukan risiko duplikasi submit dan hilangnya checkpoint sebagai regresi.
 - Jalankan suite [pengujian](control/tests/README.md) dan simulasi di workspace berbeda ketika mengubah engine, runner, contoh, atau format handoff.
 - Hindari menaruh token, SQLite aktif, transkrip mentah, dan artefak room nyata di Git. Gunakan data sintetis pada contoh.
