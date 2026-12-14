@@ -58,3 +58,7 @@ Jalankan `python -m unittest control.tests.test_phase4 -v`. [Tes lintas kanal](t
 ## Fase 5
 
 Jalankan `python -m unittest control.tests.test_phase5 -v`. [Tes operasi](test_phase5.py) memakai waktu sintetis, subprocess lokal, fixture dan SQLite sementara. Periksa [catatan bukti](../changes/2026-12-14-phase-5.md). INT-06 tetap memerlukan 24 jam nyata, sleep Mac, restart, rekonsiliasi serta kecocokan pengumuman provider. Lakukan hanya setelah peninjauan konfigurasi dan izin yang berlaku.
+
+## Audit sebelum fase 6
+
+Jalankan `python -m unittest control.tests.test_audit05 -v` dan suite penuh. [Kasus lintas fase](test_audit05.py) mencakup salah target, batas waktu preflight, biaya respons invalid, retry dan restart pada batas lookup. Skenario gabungan memakai Telegram tiruan, dua profil sintetis dan pemutaran ulang pesan saat receipt tertunda. Lihat [hasil audit dan prasyarat host](../changes/2026-12-14-audit-0-5.md).

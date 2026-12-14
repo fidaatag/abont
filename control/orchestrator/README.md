@@ -69,3 +69,7 @@ CLI dan Telegram memakai Core serta checkpoint yang sama. Persetujuan Telegram p
 [Operasi](operations.py) mengikat ID jadwal, awal, akhir dan konfigurasi ke keputusan. Periksa mandat sebelum dispatch dan ulangi batas kirim sebelum reservasi RECONCILING. Satu waktu reservasi per room menjadi sumber hitungan. Siklus latar mencatat kendala validasi sebagai `deferred` bila checkpoint belum berubah dan dapat memilih room lain. Panggilan langsung tetap melaporkan kesalahan.
 
 [Pemantauan](outcomes.py) menyimpan waktu periksa berikut sebelum memulai lookup. Hasil belum pasti tetap AWAITING_RESULT. Kesalahan dibatasi secara terpisah dari retry build dan rekonsiliasi upload. Hasil final bersumber menutup kompetisi ke COMPLETED. Klaim dan pembayaran masing-masing menambah bukti tanpa memindahkan state. [Alur operator](../README.md#operasi-berkala).
+
+## Batas waktu dan pemulihan setelah audit
+
+Hitung usia preflight sejak awal pemeriksaan. Durasi 60 detik atau lebih tidak mengizinkan send. Bila worker terlambat dan checkpoint masih sama, biaya valid tetap dicatat dan kegagalan mengikuti kebijakan tahap. Bila checkpoint sudah berubah, jangan terapkan hasil lama. Reservasi lookup yang telah tersimpan tetap dihitung setelah restart. Jika batasnya habis, tunggu keputusan operator sebelum lookup lanjutan. [Bukti audit](../changes/2026-12-14-audit-0-5.md).

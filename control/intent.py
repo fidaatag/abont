@@ -15,6 +15,19 @@ class Intent:
     target: int | None
 
 
+def named_target(text):
+    """Keep a specific work target separate from filters and delivery modifiers."""
+    match = re.search(r"(?:^|[ /])(?:garap|kerjakan|work) ([a-z0-9-]+(?:@scout-[a-f0-9]+)?)(?=[ ,.!?]|$)", text)
+    if not match:
+        return None
+    token = match[1]
+    if token in {"satu", "1", "yang", "bounty", "reward", "gratis", "free", "entry", "masih", "open", "terbuka"}:
+        return None
+    if re.fullmatch(r"\d+-\d+", token):
+        return None
+    return token
+
+
 def explicit_send(text):
     """Only a complete, supported work order can grant unattended delivery."""
     number = r"\d+(?:\.\d+)?"
@@ -61,6 +74,8 @@ def parse(text, action):
         raise ValueError("Gunakan /scout untuk mencari saja")
     if action in {"work", "execute", "plan", "research"} and "?" in text:
         raise ValueError("Pertanyaan belum menjadi instruksi. Gunakan /scout atau nyatakan tindakan tanpa tanda tanya")
+    if interval and action == "work" and named_target(text):
+        raise ValueError("Jadwal memerlukan filter. Gunakan perintah terpisah untuk satu ID")
     periods = re.findall(r"(?:maksimal|max|maks) (\d+) submit selama periode\b", normalized)
     targets = re.findall(r"\btarget (\d+) receipt\b", normalized)
     if (periods or targets) and not interval:

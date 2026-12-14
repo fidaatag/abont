@@ -8,6 +8,7 @@ import math
 import os
 import signal
 import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,10 +17,16 @@ from .contracts import CONTROL, canonical_sha
 from .runtime import identifier
 
 
-class ModelError(ValueError):
-    def __init__(self, cost):
-        super().__init__("Invalid or mismatched model report")
+class RejectedResult(ValueError):
+    """Do not accept output, but preserve a valid reported cost."""
+    def __init__(self, reason, cost):
+        super().__init__(reason)
         self.cost = cost
+
+
+class ModelError(RejectedResult):
+    def __init__(self, cost):
+        super().__init__("Invalid or mismatched model report", cost)
 
 
 def record_model(trace, result):
@@ -111,6 +118,8 @@ class Dispatcher:
                     raise ModelError(result[1])
                 state, detail = "returned", "envelope received"
             except (ValueError, OSError) as error:
+                if isinstance(error, RejectedResult) and result is None:
+                    result = (None, error.cost)
                 detail = type(error).__name__
                 if str(error).startswith(f"{role} {action} "):
                     detail = str(error)
@@ -129,6 +138,9 @@ class Dispatcher:
                     updated = db.execute("UPDATE assignments SET state=?,detail=? WHERE id=? "
                                          "AND owner=? AND state='active'", (state, detail, assignment, owner))
                     self.store.audit(now.isoformat(), state, {"assignment": assignment})
+                if updated.rowcount and stale and not changed and result is not None:
+                    # The checkpoint still belongs to us. Apply the normal failure budget.
+                    raise RejectedResult("Worker response arrived after the assignment deadline", result[1])
                 if stale and result and key and result[1]:
                     current = self.store.get(key)
                     self.store.update(current, current["status"], now.isoformat(),
@@ -195,11 +207,13 @@ class Dispatcher:
         expected = {"payload", "cost_usd"}
         if trace and isinstance(result, dict) and "inference" in result:
             expected.add("inference")
-        if not isinstance(result, dict) or set(result) != expected:
+        if not isinstance(result, dict) or "cost_usd" not in result:
             raise ValueError("invalid worker response envelope")
         cost = result["cost_usd"]
-        if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+        if type(cost) not in (int, float) or cost < 0 or cost > sys.float_info.max or not math.isfinite(cost):
             raise ValueError("invalid worker cost")
         if trace:
             record_model(trace, result)
+        if set(result) != expected:
+            raise RejectedResult("invalid worker response envelope", cost)
         return result["payload"], cost

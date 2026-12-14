@@ -5,7 +5,7 @@ import re
 from datetime import timedelta, timezone
 
 from control.core import Core, identity, binding
-from control.intent import parse
+from control.intent import named_target, parse
 from control.orchestrator.contracts import canonical_sha
 from control.orchestrator.engine import hold
 from control.orchestrator import operations, outcomes
@@ -142,6 +142,11 @@ class Session:
 
     def target(self, text):
         words = text.replace(",", " ").split()[1:]
+        if command(text) == "work" and re.search(r"(?:^|[ /])(?:garap|kerjakan|work) ", text):
+            target = named_target(text)
+            if target is None:
+                return None
+            words = [target]
         known = {room["bounty_id"] for room in self.store.all()}
         known.update(item["bounty_id"] for item in self.state["choices"].values())
         ids = set()
@@ -221,6 +226,8 @@ class Session:
         # Only verified free, open entries qualify for unattended selection.
         rules = filters(text + " free open server")
         intent = parse(text, "work")
+        if named_target(text):
+            raise ValueError("ID tidak ditemukan. Periksa /scout atau /jobs")
         schedule = self.state.get("schedule") if intent.interval else None
         if intent.interval and (not operations.valid(self.engine, schedule) or schedule["prompt"] != text):
             raise ValueError("Jadwal tidak aktif atau konfigurasi berubah")
@@ -404,8 +411,6 @@ class Session:
             if intent.interval:
                 if self.store.workers() or self.store.flags()["paused"]:
                     raise ValueError("Jadwal belum dipasang. Periksa /status")
-                if re.search(r"\b(?:garap|kerjakan) [a-z]\b", text):
-                    raise ValueError("Gunakan filter untuk jadwal atau pilih satu ID tanpa jadwal")
                 if action not in {"scout", "work"} or (action == "work" and self.state["mode"] == "manual"):
                     raise ValueError("Gunakan Scout atau pilih mode otomatis untuk jadwal kerja")
                 self.schedule(intent, text)

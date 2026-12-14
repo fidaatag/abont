@@ -111,3 +111,7 @@ python -m control.cli --workspace .runtime/ops chat '/report today'
 - `cycle` mengutamakan rekonsiliasi, menggabungkan pencarian terlewat menjadi satu, lalu memberi giliran pada pekerjaan dan pemantauan. `run` menjalankan transisi room sampai tidak ada pekerjaan siap. Hanya `cycle` memproses jadwal berkala dan pemantauan otomatis. Jangan menjalankan dua supervisor untuk workspace yang sama.
 - Jadwal berakhir saat waktu habis, target tercapai atau batas periode habis. `/stop` menghapus jadwal. `/resume` global tidak menghidupkan kembali mandat lama. Pekerjaan terjadwal yang kehilangan izin tertahan sebelum pengiriman. Jangan mengubah hash atau intent agar pekerjaan dapat maju. Pencarian receipt yang sudah direservasi tetap berlangsung.
 - Konfigurasi pemantauan dijelaskan di [policy](policies/README.md#pemantauan-hasil). Lihat [cara mencatat bukti](../docs/penggunaan.md#hasil) dan [catatan fase 5](changes/2026-12-14-phase-5.md).
+
+## Pemeriksaan sebelum integrasi
+
+Gunakan `Garap A sampai submit` untuk satu pilihan dan filter seperti `garap bounty gratis` pada jadwal. Jika ID tidak ditemukan, periksa katalog. Jangan menggantinya dengan bounty lain tanpa mandat baru. Saat batas lookup habis, periksa intent sebelum melanjutkan rekonsiliasi. [Audit fase 0–5 dan batas kesiapan](changes/2026-12-14-audit-0-5.md).

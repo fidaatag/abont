@@ -6,9 +6,9 @@ from decimal import Decimal
 from pathlib import Path
 
 from control.core import binding, identity
-from control.intent import parse
+from control.intent import named_target, parse
 from . import artifacts, evidence, operations, outcomes
-from .dispatcher import ModelError, StaleResult
+from .dispatcher import ModelError, RejectedResult, StaleResult
 from .contracts import canonical_sha, check_review, validate
 from .recovery_manager import project, room_path
 from .retry_manager import reconciliation_at, retry_at
@@ -31,6 +31,10 @@ def permitted(room):
     if not isinstance(controls["instruction"], str):
         return False
     try:
+        target = named_target(controls["instruction"])
+        if target and len(target) > 1 and not target.isdigit() and "@scout-" not in target:
+            if target != room["bounty_id"]:
+                return False
         return parse(controls["instruction"], "work").allow_submit
     except ValueError:
         return False
@@ -232,10 +236,10 @@ class Engine:
         try:
             value, cost = self.worker.call(role, action, folder or room_path(self.workspace, room["bounty_id"]),
                                            context, timeout)
-        except ModelError as error:
+        except RejectedResult as error:
             if error.cost:
                 total = Decimal(str(room["cost_usd"])) + Decimal(str(error.cost))
-                room.update(self.save(room, room["status"], "Rejected model result cost", cost_usd=float(total)))
+                room.update(self.save(room, room["status"], "Rejected worker result cost", cost_usd=float(total)))
             raise
         if cost:
             total = Decimal(str(room["cost_usd"])) + Decimal(str(cost))
@@ -483,10 +487,14 @@ class Engine:
                     raise ValueError("Missing verified kit output")
                 stamp = room.get("preflight_at")
                 if not stamp or not 0 <= (self.clock()-parse_time(stamp)).total_seconds() < 60:
-                    report = self.call(room, "kit", "preflight", None)
+                    started = self.clock()
+                    report = self.call(room, "kit", "preflight", None,
+                                       timeout_override=min(60, self.budget["worker_timeout_seconds"]))
                     evidence.preflight(room, report)
+                    if not 0 <= (self.clock() - started).total_seconds() < 60:
+                        raise ValueError("Preflight expired before response")
                     return self.save(room, "SUBMITTING", "Account, package and destination checked",
-                                     preflight_at=self.clock().isoformat(), not_before=None)
+                                     preflight_at=started.isoformat(), not_before=None)
         except (ValueError, OSError) as exc:
             return self.save(room, "BLOCKED", str(exc), resume_to="SUBMITTING", preflight_at=None)
         wait = operations.check_send(self, room)
@@ -535,6 +543,9 @@ class Engine:
                  room["intent"]["account_id"] != self.submission.get("account_id")))):
             return self.save(room, "WAITING_HUMAN", "Restore original provider mode before lookup",
                              resume_to="RECONCILING")
+        if room["reconcile_checks"] >= self.budget["max_reconciliation_checks"]:
+            return self.save(room, "WAITING_HUMAN", "Receipt lookup allowance already reserved",
+                             resume_to="RECONCILING", not_before=None)
         room = self.save(room, "RECONCILING", "Receipt lookup reserved",
                          reconcile_checks=room["reconcile_checks"] + 1)
         return self.finish_submission(room, "reconcile")
