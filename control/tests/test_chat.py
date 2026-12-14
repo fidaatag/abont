@@ -46,7 +46,7 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.cli("tick", "example-bounty")["status"], "IDLE")
         self.chat("/approve A v1", expected=2)
         self.assertEqual(self.cli("run"), [])
-        self.assertEqual(self.chat("/approve A v2")["status"], "AWAITING_RESULT")
+        self.assertEqual(self.chat("/submit A v2")["status"], "AWAITING_RESULT")
 
     def test_selection_pause_and_cancel(self):
         self.chat("/mode semi-auto")
@@ -63,11 +63,11 @@ class ChatTests(unittest.TestCase):
         self.chat("/mode auto")
         self.chat("Garap Z sampai submit", expected=2)
         result = self.chat("Setiap 2 jam selama 24 jam cari yang gratis, reward $1–2, maksimal 5 submit")
-        self.assertEqual(result["status"], "AWAITING_RESULT")
+        self.assertIn("choices", result)
         self.assertEqual(self.chat("/policy")["schedule"]["hours"], 2)
         self.assertEqual(self.cli("cycle")["status"], "IDLE")
         self.assertIsNone(self.chat("/stop")["schedule"])
-        self.assertEqual(len(self.cli("status")), 1)
+        self.assertEqual(self.cli("status"), [])
 
     def test_unknown_fee_and_closed_registration(self):
         item = {"deadline_at": "2099-01-01T00:00:00Z", "reward_usd": 2}
@@ -115,7 +115,7 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.cli("run"), [])
         self.chat("/post B https://example.com/status/123", expected=2)
         self.assertEqual(self.chat("/post B https://x.com/Author/status/123")["waiting"], "preview")
-        self.assertEqual(self.chat("/approve B v2")["status"], "AWAITING_RESULT")
+        self.assertEqual(self.chat("/submit B v2")["status"], "AWAITING_RESULT")
 
     def test_schedule_runs_again_without_duplicate(self):
         self.chat("/mode auto")
@@ -123,8 +123,8 @@ class ChatTests(unittest.TestCase):
         import sqlite3
         with sqlite3.connect(self.root / "control/database/control.sqlite") as db:
             db.execute("""UPDATE chat SET data=json_set(data, '$.schedule.next', '2001-01-01T00:00:00Z')""")
-        self.assertEqual(self.cli("cycle")["status"], "IDLE")
-        self.assertEqual(len(self.cli("status")), 1)
+        self.assertIn("choices", self.cli("cycle"))
+        self.assertEqual(self.cli("status"), [])
 
     def test_revision_cap(self):
         self.chat("/scout")
