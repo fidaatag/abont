@@ -1,6 +1,12 @@
 # Blueprint ABONT — satu workspace, banyak agent dan model
 
-**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 2**
+**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 3**
+
+**Ruang lingkup rilis pertama** · ABONT adalah alat pribadi untuk satu pemilik yang mengerjakan bounty MakeFun dari Mac. Satu aplikasi Python memakai SQLite lokal, satu workspace, satu scheduler dan satu worker aktif. Scout, Research, Executor, Reviewer dan Submitter menjalankan peran masing-masing secara bergantian. Model dan runtime dipilih lewat konfigurasi. CLI menjadi pintu masuk lokal dan Telegram menjadi kanal jarak jauh pertama.
+
+**Target 100% hands-off** berlaku untuk bounty yang memenuhi mandat, biaya, deadline, kemampuan runtime dan syarat bukti. Setelah policy ditetapkan, alur normal berjalan dari pencarian sampai receipt terverifikasi dan laporan tanpa keputusan per bounty. Kemenangan, klaim dan dana diterima dicatat terpisah. Bounty yang membutuhkan posting manual masuk jalur bantuan atau dilewati sejak seleksi otomatis. Jika bukti hilang atau akun meragukan, tahan pengiriman. Jika hasil upload belum jelas, cari receipt dengan intent lama.
+
+**Batas pengembangan.** Tambahkan fitur ketika manfaatnya jelas bagi peluang menang, jumlah pekerjaan selesai, pengurangan intervensi, biaya atau pencegahan kegagalan nyata. Tunda Discord, banyak pengguna, worker terdistribusi, platform lain, pemilihan model otomatis dan penemuan kemampuan dinamis. Contoh lintas aplikasi di bawah menggambarkan kemungkinan pengembangan. [Matriks implementasi](#matriks) menentukan prioritas rilis dan membedakan kemampuan yang sudah diuji dari rencana.
 
 > Pagi hari kamu membuka Codex di Mac dan meminta “Carikan bounty gratis yang masih open, reward $1–2.” Kamu memilih A dan meminta preview. Sore hari kamu membuka Discord dari ponsel, membaca hasil review, lalu meminta revisi. Besoknya kamu membuka Claude Code di workspace yang sama dan bertanya “Yang kemarin sudah diterima atau masih menunggu?” Jawabannya harus bisa ditelusuri sampai ke versi karya, izin kirim, dan bukti dari platform.
 
@@ -675,7 +681,7 @@ Setelah pulih, simpan pola gejala, kondisi environment, solusi yang dicoba, hasi
 <a id="implementasi"></a>
 ## 10. Peta perubahan `control/` dan rencana implementasi
 
-Tabel ini membandingkan rancangan dengan revisi acuan. Jalur baca yang paling singkat untuk mengikuti satu prompt adalah CLI → chat → engine → dispatcher → adapter → kontrak hasil → penyimpanan.
+Tabel historis ini membandingkan rancangan dengan e5e48fd, sebelum fase 0 dan 1. Untuk kondisi terkini lihat [matriks](#matriks). Jalur baca yang paling singkat untuk mengikuti satu prompt adalah CLI → chat → engine → dispatcher → adapter → kontrak hasil → penyimpanan.
 
 | Bagian yang dibaca | Sudah ada | Pekerjaan menuju rancangan |
 | --- | --- | --- |
@@ -742,16 +748,28 @@ SQLite pada host pemilik menyimpan keputusan. Room menyimpan byte karya dan bukt
 
 Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **automation** untuk interval, target dan kuota, **resources** untuk kebutuhan tiap jenis tugas, **runtimes** untuk profil serta fallback, **permissions** untuk kewenangan dan akses data, **recovery** untuk retry dan waktu tunggu, serta **notifications** untuk kanal dan periode laporan. Catat versi aturan yang dipakai saat keputusan dibuat. Saat aturan berubah, periksa kembali izin yang masih berlaku sebelum efek eksternal. Perubahan yang melonggarkan policy tidak memperluas mandat lama.
 
-### 10.4 Urutan implementasi dan syarat selesai
+<a id="matriks"></a>
+### 10.4 Roadmap dan matriks implementasi
 
-| Fase | Pekerjaan | Bukti sebelum melanjutkan |
-| --- | --- | --- |
-| 0 · Acuan | Bekukan contoh sukses dan reproduksi kegagalan di bab 11. Uji state lama, hash dan rekonsiliasi. | Fixture terisolasi, event awal dan hasil yang diharapkan tersedia untuk pembanding. |
-| 1 · Core lokal | Migrasi state, validasi intent, kendali global, transaksi pendek, diagnosis dan satu worker di Mac. | Status dan pause saat sibuk, hasil terlambat ditolak, stop bertahan setelah restart, data lama tetap terbaca. |
-| 2 · Runtime dan sesi | Ekstrak adapter, periksa capability dan buktikan dua pilihan runtime dengan tugas sejenis di room uji terpisah. | Revisi meneruskan sesi asli jika diwajibkan. Kit memvalidasi paket. Hilangnya bukti menahan send. |
-| 3 · Kolaborasi model | Profil per peran, pilihan satu profil, fallback, akses data, pelaporan pemakaian. | Jejak alasan pemilihan dan model aktual atau batas verifikasinya. Profil terlarang tidak dipakai. |
-| 4 · Hybrid | Host langsung, layanan, Telegram, Discord, approval bersama, lampiran dan notifikasi tertunda. | Pindah kanal tanpa pengulangan brief. Pesan ulang dan tombol lama tidak menggandakan tindakan. |
-| 5 · Operasi berkala | Target, kuota, laporan, restart, hasil kompetisi, klaim, pembayaran dan arsip. | Pengujian lintas tengah malam, sleep, kegagalan upload dan pemulihan arsip. Evaluasi VPS atau paralelisme dari pengukuran. |
+**Posisi per 14 Desember 2026** · Fondasi fase 0 dan 1 sudah diuji lokal. Fase 2 belum dimulai. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
+
+| Fase dan kebutuhan | Kondisi kode | Bukti internal atau kriteria berikutnya | Verifikasi eksternal |
+| --- | --- | --- | --- |
+| 0 · Baseline | [Acuan 26 tes](../control/changes/2026-12-14-phase-0.md) tersimpan | [Workflow](../control/tests/test_workflow.py) mempertahankan revisi, hash, deadline dan lookup sesudah restart | Ulangi kasus relevan di fase 6 |
+| 1A · Core lokal | [Store](../control/database/store.py) dan [Core](../control/core.py) mengelola versi, pesan dan konteks | [Tes Core](../control/tests/test_core.py) mencakup migrasi, penolakan versi lama dan pesan duplikat. Request terputus masih perlu pemeriksaan operator | Restart host dan pesan asli |
+| 1B · Mandat | [Chat](../control/chat.py) dan [parser](../control/intent.py) memakai pola terbatas, snapshot, batas dan approval | Cari tanpa build, izin eksplisit, revisi v2 ke v3, kuota WIB. Instruksi ambigu perlu perintah terpisah | Periksa akun dan target sebenarnya |
+| 1C · Kendali | [Dispatcher](../control/orchestrator/dispatcher.py) memisahkan slot worker dan kunci kontrol | Pause saat sibuk, stop, heartbeat dan penolakan hasil lama. Heartbeat belum membuktikan progres model | Mac M1, proses macet dan sleep |
+| 2A · Runtime | Ada fixture dan jalur Hermes. Adapter umum masih direncanakan | Konfigurasi command dan kemampuan minimum. Uji dua adapter tiruan dengan input setara. Tolak kekurangan akses sebelum build | INT-01 |
+| 2B · Sesi | Ada kontrak runner eksternal. Pengelolaan sesi belum lengkap | Simpan ID sebelum eksekusi. Uji restart dan revisi dengan parent session yang sama bila wajib | INT-02 |
+| 2C · Artefak dan bukti | Manifest dan riwayat JSON tersedia. Isolasi berkas tiap versi masih terbuka | Uji hasil terlambat terhadap byte versi disetujui, jejak biaya, hash dan bukti wajib | INT-02, INT-03 |
+| 2D · Kit MakeFun | Validasi kit aktual belum dibuktikan | Uji respons kit sintetis untuk versi tak cocok, transcript hilang dan paket yang berubah. Tahan pengiriman yang gagal validasi | INT-03 |
+| 2E · Pengiriman | [Engine](../control/orchestrator/engine.py) menyimpan intent dan rekonsiliasi. Transport aktual belum diuji | Ikat paket final, akun dan tujuan. Setelah reservasi, uji hasil tak pasti dengan lookup tanpa send ulang | INT-04 |
+| 3 · Model per peran | Direncanakan | Pilih profil lewat konfigurasi. Satu profil juga sah. Catat perbedaan model yang diminta dan yang bisa dibuktikan | INT-01 |
+| 4 · Kendali jarak jauh | CLI dan [Telegram privat](../control/adapters/telegram.py) tersedia sebagian | Uji pesan duplikat, versi lama, status dan pause dari kanal berbeda dengan satu Core | INT-05 |
+| 5 · Operasi hands-off | Ada satu jadwal, cycle dan kuota dasar | Simulasikan pekerjaan macet, reset WIB, restart, monitoring hasil dan laporan. Pastikan pekerjaan lain yang layak tetap maju | INT-06 |
+| 6 · Integrasi dan stabilisasi | Menunggu implementasi 0–5 selesai | Tinjau ulang kontrak lintas fase, jalankan [rencana uji](../control/tests/README.md#integrasi), perbaiki akar masalah dan ulangi regresi | Catat hasil aktual, kegagalan dan batas yang tersisa |
+
+**Urutan kerja.** Dahulukan satu bounty dari pencarian sampai receipt. Setiap fase memeriksa ulang pembaca dan penulis data yang berubah. Gunakan tes lokal untuk jalur sukses, gagal dan pemulihan. Simpan kekurangan yang memerlukan sistem nyata di rencana uji. Hasil lokal dan verifikasi provider memiliki status terpisah.
 
 **Migrasi bertahap.** Sebelum mengubah skema, buat salinan konsisten dan uji pembacaan pada workspace terpisah. Pertahankan ID room, event, intent, receipt dan hash lama. Tandai data akun atau izin yang belum tersedia sebagai belum terverifikasi. Jangan memberi izin baru melalui migrasi. Cocokkan jumlah, status dan referensi sebelum mengalihkan CLI. Jika perlu kembali ke versi lama, hentikan penulis baru dan pastikan semua efek eksternal sejak snapshot sudah diperhitungkan. Jangan memutar ulang pengiriman dari backup.
 
@@ -760,7 +778,7 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 <a id="uji"></a>
 ## 11. Skenario penerimaan dan pengujian regresi
 
-Skenario ini menjadi acuan pengujian berikutnya. Setiap hasil perlu dilengkapi ID pekerjaan, jejak event dan artefak yang relevan.
+Untuk rilis pertama, gunakan CLI dan Telegram dalam skenario lintas kanal. Variasi Discord dan aplikasi lain ditunda sesuai [matriks](#matriks). Setiap hasil perlu dilengkapi ID pekerjaan, jejak event dan artefak yang relevan.
 
 | Skenario | Lulus bila |
 | --- | --- |
@@ -797,6 +815,8 @@ Pengamatan berikut berasal dari CLI lokal dengan data sintetis pada [revisi e5e4
 | Tahan kunci seperti saat worker sibuk, minta status dan pause | Kedua perintah mengembalikan `workspace busy` | Ulangi dengan worker lambat nyata atau tiruan. Status dan permintaan jeda diterima sebelum worker berakhir. |
 
 ### Satu skenario lintas komponen dari awal sampai akhir
+
+Contoh jangka panjang. Pada rilis pertama, operator bisa memakai CLI untuk langkah yang menyebut Discord.
 
 1. **Codex di Mac.** Operator meminta daftar gratis dan menerima `scout-17`. A mengacu ke Garden Page. Belum ada build.
 2. **Telegram.** Operator merujuk daftar itu dan meminta preview dengan dua revisi. Core mencatat `job-42`. Pengiriman ulang pesan menghasilkan ID yang sama.

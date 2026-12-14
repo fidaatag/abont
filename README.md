@@ -2,7 +2,9 @@
 
 ABONT mengatur lima agent untuk mencari bounty, mempelajari syaratnya, membuat dan menguji karya, lalu memeriksa apakah platform menerima hasilnya. Kamu menentukan bounty yang boleh dikerjakan, kapan perlu persetujuan, dan sejauh mana agent boleh bertindak.
 
-[Blueprint hybrid](docs/blueprint.md) · [Panduan teknis pengguna](docs/penggunaan.md) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal) · [Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Pemulihan](#status-bounty-dan-pemulihan)
+[Blueprint hybrid](docs/blueprint.md) · [Status per fase](docs/blueprint.md#matriks) · [Riwayat perubahan](control/changes/README.md) · [Panduan teknis pengguna](docs/penggunaan.md) · [Cara pakai](#cara-pakai-abont) · [Coba lokal](#coba-simulasi-lokal) · [Arsitektur](#arsitektur-abont) · [Agent dan skill](#lima-agent-dan-skill-masing-masing) · [Handoff](#handoff-antar-agent) · [Pemulihan](#status-bounty-dan-pemulihan)
+
+Rilis pertama ditujukan untuk satu pemilik di Mac dengan satu worker aktif. Targetnya adalah menyelesaikan bounty MakeFun yang memenuhi policy tanpa intervensi sampai receipt dan laporan. Contoh lokal memakai simulasi. [Integrasi eksternal](control/tests/README.md#integrasi) dijadwalkan setelah implementasi fase 0–5.
 
 ## Cara pakai ABONT
 
@@ -230,17 +232,19 @@ Saat mengaudit room, baca `brief.md` dan `execution.json` terlebih dahulu. Lanju
 
 ![Runtime berurutan. Scout, Research, Executor, Review, dan Submitter berjalan bergantian. Satu worker aktif per workspace dan seluruh tahap memakai checkpoint yang sama.](docs/images/sequential-runtime.svg)
 
-Kelima agent adalah **lima peran logis**. Satu workspace menjalankan paling banyak satu worker aktif pada satu waktu. Ini cocok untuk VPS dengan RAM terbatas. Hermes bisa dipanggil bergantian dengan instruksi peran, skill relevan, dan artefak tahap sebelumnya. Pada mode live, tindakan kirim dan pencarian receipt diteruskan ke transport MakeFun yang dikonfigurasi.
+Kelima agent adalah **lima peran logis**. Satu workspace menjalankan paling banyak satu worker aktif pada satu waktu. Mac lokal menjadi host utama. Kelayakan VPS perlu diukur terpisah. Hermes bisa dipanggil bergantian dengan instruksi peran, skill relevan, dan artefak tahap sebelumnya. Pada mode live, tindakan kirim dan pencarian receipt diteruskan ke transport MakeFun yang dikonfigurasi.
 
 Kalau Review meminta revisi, giliran berpindah ke Executor lalu kembali ke Review. SQLite menyimpan posisi keduanya. Telegram atau CLI bisa dipakai operator untuk melihat status dan membuka checkpoint yang membutuhkan keputusan. [Runtime dan kontrol operator](control/adapters/README.md)
 
 ## Menjalankan ABONT lewat CLI
 
-Saat ini satu workspace menjalankan satu worker aktif secara bergantian. Pilih cara menjalankan tahap sesuai kebutuhanmu.
+Mode percakapan menentukan kapan operator mengambil keputusan. Perintah mesin seperti `tick`, `run` dan `cycle` memajukan pekerjaan sesuai checkpoint dan izin tersimpan.
 
-- **Manual** — Jalankan `tick` untuk satu transisi, lalu periksa `status` sebelum lanjut.
-- **Semi-auto** — Jalankan `run`. Untuk pengiriman nyata dengan aturan `per-room`, periksa kandidat lalu gunakan `authorize` dengan ID bounty dan hash paket yang kamu setujui.
-- **Hands-off** — Atur sumber kandidat, batas kerja, dan izin pengiriman `policy`. Gunakan penjadwal di server untuk memanggil `discover` dan `run` secara berkala. Periksa bukti penerimaan dan catat hasil setelah pengumuman.
+- **Manual** memakai `/mode manual`. Cari lewat `/scout`, lalu pilih tahap atau beri mandat eksplisit untuk satu bounty.
+- **Semi-auto** memakai `/mode semi-auto`. Setujui pilihan atau plan lewat `/approve A`. Setelah preview, gunakan `/submit A v2` sesuai versi. Untuk live sertakan ID approval dan ikuti kebijakan akun.
+- **Hands-off** memakai `/mode auto` dengan mandat kirim eksplisit serta policy yang sesuai. Jadwal pencarian hanya memperbarui katalog. Penjadwal host memanggil `cycle` untuk jadwal chat. Impor live melalui `discover` tetap berhenti di preview.
+
+Lihat [perintah yang tersedia](control/README.md) dan [batas izin](control/policies/README.md).
 
 ## Coba simulasi lokal
 

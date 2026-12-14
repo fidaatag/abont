@@ -1,5 +1,7 @@
 # ABONT — Panduan teknis pengguna
 
+**Panduan rilis pertama.** Gunakan [perintah Control](../control/README.md) untuk pola yang sudah didukung dan [matriks](blueprint.md#matriks) untuk status tiap fitur. Contoh percakapan panjang, VPS dan kanal tambahan menggambarkan arah pengembangan. Prioritas awal adalah satu Mac, CLI dan Telegram. Uji integrasi eksternal dilakukan di fase 6.
+
 > **Kamu** · Carikan bounty gratis yang masih open, reward $1–2.
 >
 > **ABONT** · Ada tiga kandidat. A dan C bisa dikerjakan di server ini. B perlu kamu unggah ke X. Mau lihat detail atau pilih salah satu?

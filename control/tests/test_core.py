@@ -151,3 +151,18 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(result["assignments"][0]["state"], "stale")
         self.assertEqual(result["job"]["waiting"], "paused")
         self.assertNotIn("SECRET_1", json.dumps(self.chat("/logs")))
+
+    def test_search_mentions_approval_without_work_order(self):
+        self.chat("/mode auto")
+        for prompt in ("Cari bounty gratis, jangan langsung submit",
+                       "Cari bounty gratis, tunggu approve"):
+            with self.subTest(prompt=prompt):
+                self.assertIn("choices", self.cli("chat", "--enqueue", prompt))
+                self.assertEqual(self.cli("status"), [])
+
+    def test_question_does_not_create_mandate(self):
+        self.chat("/scout")
+        self.cli("chat", "--enqueue", "Garap A sampai submit?", expected=2)
+        self.assertEqual(self.cli("status"), [])
+        order = self.cli("chat", "--enqueue", "Cari dan garap A sampai submit")
+        self.assertTrue(order["mandate"]["allow_submit"])

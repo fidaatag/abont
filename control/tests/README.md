@@ -22,3 +22,21 @@ Tes membuat SQLite dan room di direktori sementara. Runner fixture memakai data 
 Pemeriksaan ini menguji engine dengan fixture. Saat memasang runner atau provider yang sungguhan, lakukan uji integrasi pada akun dan workspace yang sesuai.
 
 [Regresi Core](test_core.py) menjalankan CLI pada workspace sementara dengan worker lambat, proses gagal, dua bounty, revisi, migrasi dan permintaan berulang. [Tes workflow](test_workflow.py) memakai waktu sintetis untuk memeriksa tengah malam WIB serta tiga review gagal berturut-turut. Lihat [riwayat](../changes/README.md) untuk acuan dan batas pengujian.
+
+<a id="integrasi"></a>
+## Rencana integrasi fase 6
+
+Selama fase 0–5, gunakan SQLite sementara, worker sintetis dan respons tiruan. Setelah implementasi lengkap, periksa konsistensi kontrak antarperan dan jalankan skenario berikut di workspace uji terpisah. Semua skenario eksternal di tabel ini **belum dijalankan**.
+
+| ID | Langkah | Bukti lulus |
+| --- | --- | --- |
+| INT-01 | Jalankan tugas setara di dua runtime yang dikonfigurasi pada Mac, masing-masing di room berbeda. Uji juga profil tanpa akses. | Peran, runtime, model yang dapat diverifikasi dan status akses tercatat. Kegagalan akses terdeteksi sebelum build. |
+| INT-02 | Pilih bounty dengan rekaman wajib. Buat v1, restart, revisi ke v2, lalu kembalikan hasil lama. | Parent session tetap sah. Artefak v1 dan v2 dapat diperiksa terpisah. Hasil terlambat tidak mengubah kandidat, biaya tetap terlacak. |
+| INT-03 | Periksa kit MakeFun, akun dan format bukti. Validasi paket lengkap lalu ulangi dengan bukti hilang atau berubah. | Paket valid cocok dengan versi yang direview. Paket cacat ditolak sebelum upload dan alasannya dapat dilacak. |
+| INT-04 | Cocokkan izin, akun, paket dan tujuan. Pada pengiriman yang diizinkan, uji kehilangan respons setelah reservasi lalu mulai ulang. | Satu intent, maksimal satu send, lookup pada restart. Receipt harus cocok dengan target. Hasil belum pasti tetap tertahan. |
+| INT-05 | Antrekan melalui Telegram privat. Baca status lewat CLI ketika worker aktif. Ulangi pesan dan coba approval lama setelah revisi. | Satu room, kontrol responsif, versi lama ditolak dan hanya pemilik yang bisa memutuskan. |
+| INT-06 | Jalankan jadwal 24 jam di Mac. Sertakan pergantian hari WIB, sleep, restart, satu kandidat manual dan satu kegagalan worker. | Kuota konsisten, tidak ada pengiriman ganda, tugas yang layak tetap maju. Laporan membedakan receipt, hasil lomba dan pembayaran. |
+
+Catat commit, lingkungan, konfigurasi tanpa rahasia, ID room dan assignment, hasil yang diharapkan dan aktual serta bukti yang sudah disaring. Untuk setiap kegagalan, reproduksi secara lokal jika memungkinkan, tambah regresi, perbaiki penyebabnya dan ulangi skenario terkait. Jangan melakukan send tambahan untuk membuktikan recovery. Jika izin atau prasyarat live belum tersedia, tandai skenario tertunda.
+
+Untuk menilai hands-off, laporkan jumlah kandidat yang layak, yang mencapai receipt tanpa intervensi, yang tertahan dan yang membutuhkan bantuan. Catat alasan pengecualian sejak seleksi. Jangan mengeluarkan kegagalan setelah seleksi dari hitungan keberhasilan.

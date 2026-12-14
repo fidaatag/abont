@@ -64,9 +64,7 @@ def command(text):
                "revisi": "revise", "perbaiki": "revise", "rekap": "report", "setiap": "work"}
     if first == "pilih" and re.search(r"\b(garap|kerjakan|submit)\b", text):
         return "work"
-    if first in ("cari", "carikan") and "approve" in text:
-        return "work"
-    if first in ("cari", "carikan") and re.search(r"\b(garap|kerjakan|langsung submit)\b", text):
+    if first in ("cari", "carikan") and re.search(r"\b(garap|kerjakan)\b", text):
         return "work"
     if "mock judgment" in text and first == "lakukan":
         return "review"

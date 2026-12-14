@@ -38,6 +38,8 @@ def parse(text, action):
         action = "scout"
     if action == "work" and re.search(r"\b(?:jangan|tidak|belum|jgn|ga|nggak|gak)\b.*\b(?:kerja|eksekusi|mulai)\b", text):
         raise ValueError("Gunakan /scout untuk mencari saja")
+    if action in {"work", "execute", "plan", "research"} and "?" in text:
+        raise ValueError("Pertanyaan belum menjadi instruksi. Gunakan /scout atau nyatakan tindakan tanpa tanda tanya")
     explicit = re.search(r"\b(sampai|langsung|hingga|dan) (submit|kirim)\b", text)
     restricted = re.search(r"\b(jangan|tanpa|belum|tidak|tahan|preview|sebelum|gak|ga|nggak|jgn|kecuali|jika|kalau|batal|nanti)\b", text)
     return Intent(action, bool(action == "work" and explicit and not restricted),
