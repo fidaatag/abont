@@ -1,6 +1,6 @@
 # Blueprint ABONT — satu workspace, banyak agent dan model
 
-**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 5**
+**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 6**
 
 **Ruang lingkup rilis pertama** · ABONT adalah alat pribadi untuk satu pemilik yang mengerjakan bounty MakeFun dari Mac. Satu aplikasi Python memakai SQLite lokal, satu workspace, satu scheduler dan satu worker aktif. Scout, Research, Executor, Reviewer dan Submitter menjalankan peran masing-masing secara bergantian. Model dan runtime dipilih lewat konfigurasi. CLI menjadi pintu masuk lokal dan Telegram menjadi kanal jarak jauh pertama.
 
@@ -156,6 +156,10 @@ Bedakan enam keputusan saat pengguna memilih “pakai AI apa”.
 | Model apa yang dipilih? | Alias pilihan pengguna seperti Qwen, GPT Astra, GLM, Muse, atau Phi |
 
 Satu aplikasi bisa menjadi host percakapan sekaligus runtime. Nama produk yang ambigu seperti “Phi” perlu dipetakan dalam profil ke model atau executable yang dimaksud. Model yang hanya menerima teks memerlukan runtime yang menyediakan akses file dan terminal untuk pekerjaan berbasis tools.
+
+### Implementasi fase 3
+
+[Konfigurasi JSON](../control/adapters/README.md#model-per-peran) memilih satu profil tetap untuk setiap peran AI. Profil aktif mengisi peran yang tidak dipetakan. Recorder mengikuti Executor dan transport mengikuti kit aktif. `/context` membedakan permintaan, laporan adapter dan identitas yang belum diketahui. Pergantian otomatis, pemilihan berbasis kuota dan daftar preferensi YAML di bawah tetap berupa rancangan.
 
 ### Contoh konfigurasi lintas model
 
@@ -753,7 +757,7 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 
 [Audit fase 0–2](../control/changes/2026-12-14-audit-0-2.md) mencatat 66 tes lokal. Izin kirim harus cocok dengan instruksi lengkap atau keputusan eksplisit atas preview. Sebelum reservasi, periksa ulang mandat lama. Sesudah reservasi, lookup tidak menghitung kiriman baru. ZIP internal wajib cocok dengan seluruh manifest. Pada jalur MakeFun berbasis kode, commit Git dan arsip transcript native tetap perlu dibuktikan terpisah di INT-03 dan INT-04.
 
-**Posisi per 14 Desember 2026** · Fase 0–2 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
+**Posisi per 14 Desember 2026** · Fase 0–3 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
 
 | Fase dan kebutuhan | Kondisi kode | Bukti internal atau kriteria berikutnya | Verifikasi eksternal |
 | --- | --- | --- | --- |
@@ -766,7 +770,7 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 | 2C · Artefak dan bukti | [Versi terpisah](../control/orchestrator/artifacts.py), draft dan paket dengan hash | Tes worker terlambat menjaga kandidat dan mencatat biaya. Perubahan paket membatalkan jalur kirim | INT-02 dan INT-03 tertunda |
 | 2D · Kit MakeFun | [Kontrak adapter](../control/adapters/README.md#kontrak-proses) untuk inspect, bundle dan preflight | Kit sintetis menguji versi salah, bukti hilang, pengemasan ulang dari draft dan masa berlaku preflight | INT-03 tertunda |
 | 2E · Pengiriman | [Validasi identitas](../control/orchestrator/evidence.py) mengikat paket, akun, tujuan dan versi | Receipt dari akun lain ditolak. Lookup sesudah restart tidak mengulang send. [Bukti uji](../control/changes/2026-12-14-phase-2.md) | INT-04 tertunda |
-| 3 · Model per peran | Direncanakan | Pilih profil lewat konfigurasi. Satu profil juga sah. Catat perbedaan model yang diminta dan yang bisa dibuktikan | INT-01 |
+| 3 · Model per peran | [Profil statis](../control/orchestrator/runtime.py) dan [kontrak adapter](../control/adapters/README.md#model-per-peran) | [Satu dan empat profil sintetis](../control/changes/2026-12-14-phase-3.md), penguncian sesi, biaya, laporan berbeda dan identitas belum diketahui | INT-01 menunggu akses serta identitas provider aktual |
 | 4 · Kendali jarak jauh | CLI dan [Telegram privat](../control/adapters/telegram.py) tersedia sebagian | Uji pesan duplikat, versi lama, status dan pause dari kanal berbeda dengan satu Core | INT-05 |
 | 5 · Operasi hands-off | Ada satu jadwal, cycle dan kuota dasar | Simulasikan pekerjaan macet, reset WIB, restart, monitoring hasil dan laporan. Pastikan pekerjaan lain yang layak tetap maju | INT-06 |
 | 6 · Integrasi dan stabilisasi | Menunggu implementasi 0–5 selesai | Tinjau ulang kontrak lintas fase, jalankan [rencana uji](../control/tests/README.md#integrasi), perbaiki akar masalah dan ulangi regresi | Catat hasil aktual, kegagalan dan batas yang tersisa |

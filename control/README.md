@@ -80,7 +80,7 @@ Parser mengenali kata kerja, rentang numerik, dan pola di tabel. Periksa filter,
 
 ## Runtime, rekaman dan versi kandidat
 
-Gunakan [profil lokal](adapters/README.md#profil-lokal-fase-2) untuk memilih worker, perekam dan kit. Opsi `--worker` menggantikan profil lengkap. Simulasi biasa tetap bisa berjalan tanpa konfigurasi. `/context A` menunjukkan runtime, session_id bila ada, paket dan preview yang terikat ke versi.
+Gunakan [profil lokal](adapters/README.md#profil-lokal-fase-2) untuk memilih worker, perekam dan kit. Dengan [konfigurasi model](adapters/README.md#model-per-peran), peran tanpa pilihan khusus mengikuti `active`. Opsi `--worker` hanya berlaku tanpa pemetaan model. Simulasi biasa tetap bisa berjalan tanpa konfigurasi. `/context A` menunjukkan runtime, session_id bila ada, paket dan preview yang terikat ke versi.
 
 Untuk rekaman wajib, Core menyimpan sesi sebelum build. Bila bundling terhenti, periksa /diagnose A dan detail /history A. Setelah penyebab diperbaiki, /resume A memakai draft tersimpan. Pada RECONCILING, hanya periksa penerimaan dengan intent lama. Jangan membuat room baru untuk mengatasi hasil upload yang belum pasti.
 

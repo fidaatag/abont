@@ -38,6 +38,19 @@ class Core:
         info["waiting"] = hold(room)
         info["account_id"] = self.engine.submission.get("account_id")
         info["runtime"] = room.get("runtime")
+        if room.get("runtime_sha"):
+            models = {}
+            for row in self.db.execute(
+                    "SELECT role,action,state,detail FROM assignments WHERE bounty=? "
+                    "AND detail LIKE '{\"selection\":%' ORDER BY rowid DESC", (room["bounty_id"],)):
+                role = "executor" if row["role"] == "session" else row["role"]
+                if role not in models:
+                    trace = json.loads(row["detail"])["selection"]
+                    models[role] = dict(profile=trace["profile"], provider=trace["provider"],
+                                        requested=trace["model"], reported=trace["reported"],
+                                        identity=trace["identity"], action=row["action"], state=row["state"])
+            if models:
+                info["models"] = models
         info["package"] = room.get("package")
         info["session_id"] = (room.get("session") or {}).get("session_id")
         info["channel"] = (room.get("research") or {}).get("submission_channel")
@@ -152,7 +165,11 @@ class Core:
     def doctor(self):
         worker = self.engine.worker
         command = getattr(worker, "command", [])
-        return {"sqlite": self.db.execute("PRAGMA quick_check(1)").fetchone()[0],
+        runtime = getattr(worker, "runtime", None)
+        profiles = {role: dict(profile=r["profile"], provider=r["provider"], model=r["model"],
+                               executable=bool(shutil.which(r["worker"][0])))
+                    for role, r in getattr(runtime, "routes", {}).items()}
+        return {"profiles": profiles, "sqlite": self.db.execute("PRAGMA quick_check(1)").fetchone()[0],
                 "schema": self.db.execute("PRAGMA user_version").fetchone()[0],
                 "disk_free_bytes": shutil.disk_usage(self.engine.workspace).free,
                 "worker_executable": bool(command and shutil.which(command[0])),

@@ -41,10 +41,12 @@ class Store:
     def close(self):
         self.db.close()
 
-    def add(self, opportunity, now, mode, controls=None):
+    def add(self, opportunity, now, mode, controls=None, runtime_sha=None):
         bounty_id = opportunity["bounty_id"]
         payload = {"request_id": self.request, "opportunity": opportunity, "mode": mode, "attempt": 0, "cost_usd": 0,
                    "failures": 0, "reconcile_checks": 0, "execution_history": [], "reviews": []}
+        if runtime_sha:
+            payload["runtime_sha"] = runtime_sha
         if controls is not None:
             payload["controls"] = controls
         try:

@@ -8,6 +8,8 @@ Rilis pertama ditujukan untuk satu pemilik di Mac dengan satu worker aktif. Targ
 
 Fase 2 menyimpan versi kandidat dan memeriksa identitas paket hingga receipt. [Konfigurasi runtime dan kit](control/adapters/README.md#profil-lokal-fase-2) menjelaskan kebutuhan host untuk perekaman dan transport. [Hasil pengujian fase 2](control/changes/2026-12-14-phase-2.md) menggunakan data sintetis.
 
+Fase 3 mendukung [satu profil atau model berbeda per peran](control/adapters/README.md#model-per-peran). Gunakan `/doctor` untuk melihat konfigurasi dan `/context A` untuk membandingkan permintaan dengan laporan adapter. [Uji lokal fase 3](control/changes/2026-12-14-phase-3.md) memakai profil sintetis.
+
 ## Cara pakai ABONT
 
 Coba alur manual berikut dari root repo setelah [memasang dependensi](#coba-simulasi-lokal). Gunakan workspace baru untuk setiap latihan. Contoh lokal menyediakan satu landing page sintetis seharga $2. Perintah kedua menjalankan build, review, revisi, dan pengiriman simulasi.

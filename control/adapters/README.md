@@ -4,7 +4,7 @@ Adapter menghubungkan state machine dengan proses yang mengerjakan role atau men
 
 ## Protokol worker
 
-Control memanggil command sebagai daftar argumen dan menambahkan `ROLE ACTION`. Stdin memuat satu envelope JSON dengan `role`, `action`, `room_path`, `control_path`, `role_path`, dan `context`. Stdout hanya berisi `{"payload": ..., "cost_usd": 0}`. Non-zero exit, timeout, dan hasil invalid dianggap kegagalan worker. Gunakan worker command yang kamu kontrol.
+Control memanggil command sebagai daftar argumen dan menambahkan `ROLE ACTION`. Stdin memuat satu envelope JSON dengan `role`, `action`, `room_path`, `control_path`, `role_path`, dan `context`. Stdout berisi satu objek JSON dengan `payload` dan `cost_usd`. Profil model juga bisa menyertakan `inference` sesuai [kontrak fase 3](#model-per-peran). Non-zero exit, timeout, dan hasil invalid dianggap kegagalan worker. Gunakan worker command yang kamu kontrol.
 
 Pada `scout discover`, `room_path` menunjuk workspace, `context` memuat batas dan mode, dan payload berupa katalog dari sumber yang dikonfigurasi. Tindakan ini harus bebas biaya tambahan. Pada tindakan lain, `context.room` berisi checkpoint. Executor adalah role yang menulis deliverable serta bukti. Log dan state ditulis Control.
 
@@ -38,7 +38,31 @@ Tanpa runtime.json, CLI memakai fixture offline. Untuk memilih adapter, simpan c
 
 Semua command memakai array argv tanpa shell. Jangan taruh rahasia di argv. `--worker` memilih satu worker lepas tanpa recorder atau kit, cocok untuk simulasi biasa. Untuk pekerjaan dengan rekaman atau live gunakan profil lengkap yang sama saat restart. Hash profil mencakup nama dan argv. Perubahan isi executable pada path yang sama perlu dicek terpisah.
 
-### Kontrak proses
+## Model per peran
+
+Simpan `runtime.json` di salinan lokal direktori policy. Gunakan `--policies PATH` sebelum perintah CLI. Berikut contoh offline untuk mode `simulation`. Semua profil memakai fixture yang sama supaya contoh bisa dijalankan tanpa akun. Fixture mengabaikan pilihan model dan identitasnya akan terlihat sebagai `unverified`.
+
+```json
+{
+  "active": "umum",
+  "profiles": {
+    "umum": {"worker": ["python", "-m", "control.adapters.fixture"], "provider": "offline", "model": "demo-small"},
+    "builder": {"worker": ["python", "-m", "control.adapters.fixture"], "provider": "offline", "model": "demo-build", "allowed_roles": ["executor"]}
+  },
+  "roles": {"executor": "builder"}
+}
+```
+
+Untuk satu profil, hapus `roles` dan entri `builder`. Untuk empat profil, daftarkan setiap profil dan petakan `scout`, `research`, `executor`, `reviewer` ke nama yang sesuai. Peran yang tidak disebut memakai `active`. Setiap profil model memerlukan `worker`, `provider` dan `model`. `allowed_roles` opsional dan secara default mengizinkan keempat peran. Nama profil, provider dan model memakai ID publik 1–128 karakter, dimulai huruf atau angka ASCII dan dapat memuat `._:/@+-`. Jangan gunakan token, URL berkredensial atau nama akun privat.
+
+- `scout discover` dan `scout run` memakai pilihan Scout. `executor probe` dan `executor run` memakai pilihan Executor. Untuk rekaman wajib, `session start`, `resume` dan `execute` selalu memakai `recorder` dari profil Executor.
+- `kit` dan transport live memakai `kit` dari profil aktif. Kirim simulasi memakai fixture. Keduanya tidak menerima pilihan model. Jangan menambahkan `submitter` ke `roles`.
+- Dispatcher menyertakan `selection` berisi `profile`, `provider` dan `model` di luar `context` serta mengatur `ABONT_PROFILE`, `ABONT_PROVIDER`, `ABONT_MODEL` untuk proses terpilih. Adapter tepercaya bertanggung jawab menerapkan pilihan tersebut pada CLI atau SDK. Wrapper Hermes bawaan belum mengikat pilihan ini ke parameter model. Gunakan bridge yang mendukung kontrak tersebut untuk pemilihan aktual.
+- Bila tersedia dari provider, adapter menambahkan misalnya `"inference":{"provider":"local","model":"model-v1"}` di tingkat atas respons. Gunakan ID yang sama di konfigurasi. Jangan menyalin permintaan sebagai bukti. Tanpa laporan, hasil yang lolos validasi lain tetap boleh maju dengan status `unverified`. Laporan yang cocok diberi status `reported`. Laporan berbeda atau cacat menahan hasil. Biaya valid tetap dihitung dan pelampauan anggaran dapat menggagalkan pekerjaan. Jika biaya belum diketahui, hentikan panggilan dan laporkan kegagalan melalui exit nonzero.
+- `/doctor` mengecek executable worker per peran. `/context A` menampilkan panggilan terakhir yang selesai per peran, termasuk tindakan dan identitas. `/diagnose A` menampilkan 20 assignment terakhir. `/logs` memuat pilihan awal, termasuk pencarian sebelum room dibuat. Cek status assignment bersama status room karena penerimaan envelope masih diikuti validasi payload.
+- Pemetaan efektif terkunci sejak room baru dibuat. Pulihkan konfigurasi asal bila berubah. Untuk eksperimen terpisah gunakan workspace baru. Opsi `--worker` tidak bisa menimpa konfigurasi model. Perubahan binary di path yang sama, izin akun dan model yang benar-benar dipakai tetap perlu diverifikasi pada host.
+
+## Kontrak proses
 
 Setiap command menerima dua argumen tambahan ROLE ACTION dan envelope dari stdin. Gunakan `context.room` sebagai sumber identitas. Respons stdout selalu memuat payload dan cost_usd. Tiap tindakan eksternal memakai satu slot dan satu tick. Proses yang gagal tidak boleh membuat receipt sendiri.
 

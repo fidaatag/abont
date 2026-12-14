@@ -13,6 +13,27 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .contracts import CONTROL, canonical_sha
+from .runtime import identifier
+
+
+class ModelError(ValueError):
+    def __init__(self, cost):
+        super().__init__("Invalid or mismatched model report")
+        self.cost = cost
+
+
+def record_model(trace, result):
+    trace["cost_usd"] = result["cost_usd"]
+    if "inference" not in result:
+        return
+    report = result["inference"]
+    if (not isinstance(report, dict) or set(report) != {"provider", "model"}
+            or not all(identifier(v) for v in report.values())):
+        trace["identity"] = "invalid"
+        return
+    trace["reported"] = report
+    trace["identity"] = "reported" if all(trace[k] == v for k, v in report.items()) else "mismatch"
+
 
 
 @contextmanager
@@ -59,6 +80,12 @@ class Dispatcher:
         start = datetime.now(timezone.utc)
         expires = start + timedelta(seconds=timeout)
         assignment = uuid4().hex
+        route = self.runtime.selection(role)
+        trace = None
+        if route:
+            trace = dict(profile=route["profile"], provider=route["provider"], model=route["model"],
+                         source=route["source"], identity="unverified", reported=None, cost_usd=None,
+                         attempt=room.get("attempt"), runtime_sha=self.runtime.fingerprint)
         owner = f"{os.getpid()}-{uuid4().hex}"
         with (self.workspace / ".worker.lock").open("a") as slot:
             try:
@@ -69,14 +96,19 @@ class Dispatcher:
                 db.execute("INSERT INTO assignments VALUES(?,?,?,?,?,?,?,?,?,'active',NULL)",
                            (assignment, owner, key, version, role, action, start.isoformat(),
                             start.isoformat(), expires.isoformat()))
-                self.store.audit(start.isoformat(), "claim", {"assignment": assignment, "bounty": key})
+                claim = dict(assignment=assignment, bounty=key, role=role, action=action)
+                if trace:
+                    claim["selection"] = trace
+                self.store.audit(start.isoformat(), "claim", claim)
             self.lease = (assignment, owner)
             self.slot_fd = slot.fileno()
             result = None
             state, detail = "failed", "worker failed"
             fcntl.flock(self.lock_fd, fcntl.LOCK_UN)
             try:
-                result = self._invoke(role, action, room_dir, context, timeout)
+                result = self._invoke(role, action, room_dir, context, timeout, trace)
+                if trace and trace["identity"] in {"invalid", "mismatch"}:
+                    raise ModelError(result[1])
                 state, detail = "returned", "envelope received"
             except (ValueError, OSError) as error:
                 detail = type(error).__name__
@@ -91,6 +123,8 @@ class Dispatcher:
                 if stale and result is not None:
                     state = "stale"
                     detail = json.dumps({"sha256": canonical_sha(result[0]), "cost_usd": result[1]})
+                if trace:
+                    detail = json.dumps(dict(selection=trace, outcome=detail))
                 with db:
                     updated = db.execute("UPDATE assignments SET state=?,detail=? WHERE id=? "
                                          "AND owner=? AND state='active'", (state, detail, assignment, owner))
@@ -104,7 +138,7 @@ class Dispatcher:
                     raise StaleResult("Hasil terlambat. Periksa /diagnose sebelum melanjutkan")
             return result
 
-    def _invoke(self, role, action, room_dir, context, timeout=None):
+    def _invoke(self, role, action, room_dir, context, timeout, trace):
         envelope = {
             "assignment_id": self.lease[0], "role": role, "action": action, "room_path": str(room_dir),
             "control_path": str(CONTROL),
@@ -117,6 +151,13 @@ class Dispatcher:
             raise ValueError(f"Missing command for {role}")
         env = dict(os.environ)
         env.pop("ABONT_TELEGRAM_TOKEN", None)
+        for field in ("profile", "provider", "model"):
+            key = "ABONT_" + field.upper()
+            env.pop(key, None)
+            if trace:
+                env[key] = trace[field]
+        if trace:
+            envelope["selection"] = {k: trace[k] for k in ("profile", "provider", "model")}
         if role not in {"submitter", "kit"}:
             for key in list(env):
                 if key.startswith(("MAKEFUN_", "ABONT_MAKEFUN_")):
@@ -151,9 +192,14 @@ class Dispatcher:
             if process.returncode != 0:
                 raise ValueError(f"{role} {action} failed with exit code {process.returncode}")
         result = json.loads(output)
-        if not isinstance(result, dict) or set(result) != {"payload", "cost_usd"}:
+        expected = {"payload", "cost_usd"}
+        if trace and isinstance(result, dict) and "inference" in result:
+            expected.add("inference")
+        if not isinstance(result, dict) or set(result) != expected:
             raise ValueError("invalid worker response envelope")
         cost = result["cost_usd"]
         if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
             raise ValueError("invalid worker cost")
+        if trace:
+            record_model(trace, result)
         return result["payload"], cost

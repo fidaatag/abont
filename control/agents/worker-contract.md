@@ -64,3 +64,7 @@ PY
 ```
 
 Hasilnya `PASS`. Untuk pemeriksaan kualitas lengkap, engine mencocokkan manifest file, mengevaluasi semua syarat wajib, dan menghitung ulang skor dengan policy.
+
+## Identitas model
+
+Jika ada `selection`, gunakan profil yang dipilih Control. Hanya bridge tepercaya boleh menambahkan `inference` pada envelope hasil berdasarkan metadata provider. Jangan membuat klaim identitas dari isi prompt. Lihat [kontrak adapter](../adapters/README.md#model-per-peran).

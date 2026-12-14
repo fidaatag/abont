@@ -55,3 +55,7 @@ Satu tick tetap menjalankan maksimal satu panggilan worker. State yang sama dapa
 ### Audit izin dan kuota
 
 Transisi SUBMITTING → APPROVED mengembalikan kandidat ke preview jika izin dari instruksi lama tidak sah dan belum ada reservasi. Simpan intent sebelumnya sebagai prior_intent. Sesudah reservasi, tetap gunakan RECONCILING. Waktu send_reserved_at menentukan hari pemakaian WIB. Pekerjaan tanpa hasil pasti menahan satu slot, termasuk saat WAITING_HUMAN mengarah ke RECONCILING. Untuk checkpoint lama, gunakan event RECONCILING pertama.
+
+## Profil per peran
+
+[Runtime](runtime.py) menyelesaikan pemetaan statis sebelum mengambil slot. [Dispatcher](dispatcher.py) mencatat pilihan saat claim dan menyimpan laporan pada assignment. [Engine](engine.py) menahan hasil bila identitas berbeda atau tidak valid. Biaya terlapor tetap masuk checkpoint. Sesi rekaman memakai profil Executor sampai revisi selesai. [Kontrak dan pemulihan](../adapters/README.md#model-per-peran).

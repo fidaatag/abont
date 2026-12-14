@@ -32,3 +32,5 @@ Gunakan [contoh room](../../rooms/example-bounty/README.md) untuk melihat file y
 - Contoh lama tetap bisa dibaca skema. Untuk intent baru, engine mewajibkan kecocokan akun, tujuan, attempt dan kedua hash pada submission maupun receipt, termasuk sesudah restart. Receipt live lama yang identitasnya tidak lengkap perlu verifikasi operator.
 
 Paket internal memakai [format ZIP ABONT](../adapters/README.md#audit-lokal-sebelum-integrasi). Kesamaan hash arsip dengan laporan adapter saja belum cukup. Core memeriksa daftar file dan byte terhadap manifest. Metadata pengiriman MakeFun asli harus divalidasi terpisah sesuai jenis bounty.
+
+[Identitas model fase 3](../adapters/README.md#model-per-peran) berada pada envelope proses. Skema payload peran, bukti sesi dan receipt tetap sama. Dispatcher memeriksa identitas sebelum Engine menerima payload.

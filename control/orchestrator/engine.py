@@ -8,7 +8,7 @@ from pathlib import Path
 from control.core import binding, identity
 from control.intent import parse
 from . import artifacts, evidence
-from .dispatcher import StaleResult
+from .dispatcher import ModelError, StaleResult
 from .contracts import canonical_sha, check_review, validate
 from .recovery_manager import project, room_path
 from .retry_manager import reconciliation_at, retry_at
@@ -92,7 +92,9 @@ class Engine:
         room_path(self.workspace, opportunity["bounty_id"])
         if controls is None:
             controls = self.import_controls()
-        self.store.add(opportunity, self.clock().isoformat(), self.submission["mode"], controls)
+        runtime = getattr(self.worker, "runtime", None)
+        pin = runtime.fingerprint if runtime and runtime.routes else None
+        self.store.add(opportunity, self.clock().isoformat(), self.submission["mode"], controls, pin)
         return self.sync(self.store.get(opportunity["bounty_id"]))
 
     def catalog(self, chat=False):
@@ -164,6 +166,8 @@ class Engine:
         runtime = getattr(self.worker, "runtime", None)
         if runtime and room.get("runtime_sha") and room["runtime_sha"] != runtime.fingerprint:
             raise ValueError("Restore original runtime profile")
+        if runtime and runtime.routes and not room.get("runtime_sha") and state in {"DISCOVERED", "RESEARCHING", "PLANNED"}:
+            room = self.save(room, state, "Pinned role profiles for legacy room", runtime_sha=runtime.fingerprint)
         if state in {"APPROVED", "SUBMITTING", "REVIEWING"} and not room.get("package"):
             return self.save(room, "BLOCKED", "Legacy candidate needs package verification", resume_to=state)
         if state in BEFORE_SEND and room["cost_usd"] > self.budget["max_cost_usd"]:
@@ -207,8 +211,14 @@ class Engine:
             timeout = min(timeout, self.budget["max_execution_time_minutes"] * 60 - elapsed)
         if timeout <= 0:
             raise ValueError("no execution time remaining")
-        value, cost = self.worker.call(role, action, folder or room_path(self.workspace, room["bounty_id"]),
-                                       context, timeout)
+        try:
+            value, cost = self.worker.call(role, action, folder or room_path(self.workspace, room["bounty_id"]),
+                                           context, timeout)
+        except ModelError as error:
+            if error.cost:
+                total = Decimal(str(room["cost_usd"])) + Decimal(str(error.cost))
+                room.update(self.save(room, room["status"], "Rejected model result cost", cost_usd=float(total)))
+            raise
         if cost:
             total = Decimal(str(room["cost_usd"])) + Decimal(str(cost))
             room.update(self.save(room, room["status"], "Worker reported cost", cost_usd=float(total)))
@@ -228,6 +238,8 @@ class Engine:
         due = retry_at(self.clock(), failures, self.budget)
         if room["cost_usd"] > self.budget["max_cost_usd"]:
             return self.save(room, "FAILED", "Reported cost exceeded the configured budget", failures=failures)
+        if isinstance(error, ModelError):
+            return self.save(room, "BLOCKED", str(error), failures=failures, resume_to=room["status"])
         state = room["status"] if due else "FAILED"
         return self.save(room, state, str(error), failures=failures, not_before=due)
 
@@ -300,12 +312,12 @@ class Engine:
             if runtime and not room.get("capabilities"):
                 report = self.call(room, "executor", "probe", None)
                 return self.save(room, room["status"], "Runtime capabilities checked",
-                                 runtime=runtime.name, runtime_sha=fingerprint,
+                                 runtime=runtime.executor_name, runtime_sha=fingerprint,
                                  capabilities=evidence.capabilities(room, report), failures=0, not_before=None)
         except (OSError, ValueError) as exc:
             return self.save(room, "BLOCKED", str(exc), resume_to=room["status"])
         return self.save(room, "EXECUTING", "Execution attempt queued",
-                         runtime_sha=fingerprint, runtime=runtime.name if runtime else "in-process",
+                         runtime_sha=fingerprint, runtime=runtime.executor_name if runtime else "in-process",
                          session_key=room.get("session_key") or identity("session"),
                          request_id=room.get("request_id") or self.store.request or identity("job"),
                          attempt=room["attempt"] + 1, execution=None, intent=None,

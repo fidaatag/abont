@@ -1,6 +1,6 @@
 # Kebijakan otomatisasi
 
-Kebijakan berupa JSON yang dibaca pada awal proses CLI. Gunakan `--policies PATH` untuk memuat satu direktori lain berisi ketiga file. Simpan salinan konfigurasi yang dipakai dalam backup operasional atau catatan deployment.
+Kebijakan berupa JSON yang dibaca pada awal proses CLI. Gunakan `--policies PATH` untuk memuat satu direktori lain berisi ketiga file wajib dan, bila diperlukan, `runtime.json` untuk [pemilihan model](../adapters/README.md#model-per-peran). Pakai direktori yang sama pada setiap pemanggilan CLI dan proses Telegram. Simpan salinan konfigurasi yang dipakai dalam backup operasional atau catatan deployment.
 
 | File | Batas dan efek |
 | --- | --- |

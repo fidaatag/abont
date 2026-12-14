@@ -571,3 +571,7 @@ Periksa apakah pengumuman, claim, atau sengketa masih berjalan. Simpan versi fin
 > Bandingkan tiga hasil terakhir. Apa yang sering lolos mock judgment tapi kalah saat penilaian asli?
 
 Minta ABONT menghubungkan setiap temuan ke bukti. Contohnya, dua karya lolos tes mobile tetapi juri menyoroti kejelasan instruksi. Untuk bounty serupa, tambahkan uji “pengunjung pertama bisa menemukan langkah berikutnya” ke plan dan mock judgment. Jika komentar juri tidak tersedia, catat dugaan sebagai hipotesis.
+
+## Memilih model per peran
+
+Mulai dengan satu profil di [runtime.json](../control/adapters/README.md#model-per-peran). Bila perlu, pilih profil khusus untuk Executor atau Reviewer. Simpan pilihan sebelum mendaftarkan bounty. Gunakan `/doctor` untuk memeriksa profil serta executable, lalu `/context A` untuk melihat `models`. `requested` adalah ID yang diminta, `reported` berasal dari adapter bila tersedia. `unverified` berarti identitas aktual belum diketahui. Jika ada `mismatch` atau `invalid`, periksa `/diagnose A`, pulihkan konfigurasi dan perbaiki bridge sebelum `/resume A` pada pekerjaan yang diblokir. Jangan mengirim ulang ketika status sudah `RECONCILING`.
