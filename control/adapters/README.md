@@ -87,3 +87,17 @@ python -m control.adapters.telegram --workspace .runtime/chat --cycle
 ```
 
 Tanpa worker khusus, contoh memakai fixture lokal. Untuk Hermes tambahkan `--worker "python -m control.adapters.hermes"` pada kedua proses. Cek sumber katalog dan transport live lebih dulu. Respons Telegram berupa JSON terbatas 3500 karakter. Pakai /progress dengan ID lengkap untuk detail satu pekerjaan. Selama proses worker berjalan, kunci kontrol dilepas agar polling status dan jeda tetap dapat masuk.
+
+## Audit lokal sebelum integrasi
+
+`package.bin` adalah ZIP internal ABONT. Adapter kit harus menyertakan tepat satu file per path dari manifest lengkap, tanpa direktori tambahan, symlink atau file ekstra. Metode kompresi yang diterima adalah stored dan deflate. Core membuka ZIP tanpa ekstraksi, membandingkan ukuran serta SHA-256 masing-masing file, lalu memeriksa ulang versi beku. ZIP ini tidak boleh diteruskan sebagai bundle transcript MakeFun.
+
+Untuk bounty kode yang memetakan seluruh isi deliverables ke akar repo Git, [pemeriksa lokal](audit_makefun.py) membandingkan commit dengan execution.json. Gunakan direktori tepercaya dan SHA commit lengkap.
+
+```sh
+python -m control.adapters.audit_makefun --kit "$KIT" --repo "$BOT" --commit "$COMMIT_SHA" --execution "$ROOM/execution.json"
+```
+
+Pemeriksaan mandiri ini tidak menjalankan CLI kit. Ia mengecek slug, ukuran dan hash RULES.txt serta cli/makefun.mjs terhadap kit.json, lalu membaca tree dan blob Git pada commit tersebut. File tambahan, file hilang, byte berbeda, symlink dan submodule ditolak. Gunakan hanya pada pemetaan langsung yang disebut di atas. Hasil ini tidak membuktikan keaslian kit.json, kelengkapan rekaman, kompatibilitas provider atau izin kirim.
+
+Pada [panduan resmi](https://make.fun/skill.md) dan [kit sampel](https://make.fun/c/u-hamsyh-one-line-tech-roast-9db19b54/kit) yang ditinjau 14 Desember 2026, `check` menerima arsip rekaman lewat `--transcripts`. Untuk `submit` pada jalur kode, sumber mengacu pada repo dan commit, sedangkan arsip rekaman memakai `--bundle` bila diwajibkan. Jalur act memiliki kontrak lain. Konfirmasikan opsi pada kit bounty terpilih. Adapter host masih perlu memastikan sumber dan rekaman aktual yang diserahkan sama dengan yang diperiksa.

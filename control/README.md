@@ -83,3 +83,9 @@ Parser mengenali kata kerja, rentang numerik, dan pola di tabel. Periksa filter,
 Gunakan [profil lokal](adapters/README.md#profil-lokal-fase-2) untuk memilih worker, perekam dan kit. Opsi `--worker` menggantikan profil lengkap. Simulasi biasa tetap bisa berjalan tanpa konfigurasi. `/context A` menunjukkan runtime, session_id bila ada, paket dan preview yang terikat ke versi.
 
 Untuk rekaman wajib, Core menyimpan sesi sebelum build. Bila bundling terhenti, periksa /diagnose A dan detail /history A. Setelah penyebab diperbaiki, /resume A memakai draft tersimpan. Pada RECONCILING, hanya periksa penerimaan dengan intent lama. Jangan membuat room baru untuk mengatasi hasil upload yang belum pasti.
+
+### Kapan izin kirim berlaku
+
+Gunakan perintah lengkap seperti `Garap A sampai submit`. Syarat tambahan yang tidak dikenali, misalnya “Garap A dan submit hanya setelah gue approve”, tidak memberi izin kirim otomatis. Periksa `waiting` dan `mandate.allow_submit` di /context. Untuk menyetujui kandidat yang sudah ditinjau, tulis `/submit A v2` dengan versi aktual dan sertakan ap-ID untuk live. Bounty bernama v2 tetap membutuhkan argumen versi tersendiri.
+
+Lihat [audit fase 0–2](changes/2026-12-14-audit-0-2.md) untuk perubahan pada antrean lama, paket dan kuota harian.

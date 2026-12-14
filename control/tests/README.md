@@ -44,3 +44,5 @@ Untuk menilai hands-off, laporkan jumlah kandidat yang layak, yang mencapai rece
 ## Regresi fase 2
 
 Jalankan `python -m unittest control.tests.test_phase2 -v`. Dua profil Python sintetis memakai input yang sama. [Worker uji](phase2_worker.py) membatasi titik masuk prosesnya ke simulation. Tes engine juga memakai policy berlabel live dengan transport tiruan di memori. Tidak ada permintaan jaringan. Periksa [hasil dan batas fase 2](../changes/2026-12-14-phase-2.md).
+
+[Audit fase 0–2](test_audit.py) menguji mandat bersyarat, antrean lama, versi eksplisit, slot lintas hari, enam bentuk paket salah dan kecocokan commit Git sintetis. Jalankan `python -m unittest control.tests.test_audit -v`. Untuk INT-03, cocokkan commit sumber serta arsip transcript asli dengan aturan kit tujuan secara terpisah. Pemeriksaan ZIP internal tidak membuktikan kelulusan check pada kit.

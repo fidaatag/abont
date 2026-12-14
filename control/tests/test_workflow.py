@@ -162,7 +162,8 @@ class WorkflowTests(unittest.TestCase):
 
     def test_live_approval_is_bound_to_exact_candidate(self):
         self.policies[2].update(mode="live", account_id="synthetic")
-        self.engine.add(self.opportunity)
+        self.engine.add(self.opportunity, dict(gates={}, mandate_id="synthetic-order",
+                                               instruction="garap a sampai submit", allow_submit=True))
         room = self.advance("WAITING_HUMAN")
         with self.assertRaisesRegex(ValueError, "pending live approval"):
             self.engine.authorize(room, "0" * 64)

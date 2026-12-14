@@ -203,13 +203,8 @@ class Session:
         rooms = self.store.all()
         known = {room["bounty_id"] for room in rooms}
         limit = parse(text, "work").daily_limit
-        if limit is not None:
-            today = self.engine.clock().astimezone(WIB).date()
-            reserved = sum(r["status"] in BEFORE_SEND or r["status"] in {"WAITING_HUMAN", "BLOCKED"}
-                           or (r.get("intent") and parse_time(r["intent"]["created_at"]).astimezone(WIB).date() == today)
-                           or False for r in rooms)
-            if reserved >= limit:
-                return {"status": "QUOTA"}
+        if limit is not None and self.engine.daily_usage(include_queued=True) >= limit:
+            return {"status": "QUOTA"}
         for item in items:
             if item["bounty_id"] not in known:
                 self.snapshot({"a": item}, rules)
@@ -308,7 +303,7 @@ class Session:
             if state == "WAITING_HUMAN" and room.get("resume_to") == "APPROVED":
                 raise ValueError("Gunakan /authorize dengan ID dan execution_sha256 dari /progress")
             if state == "APPROVED" and hold(room) == "preview":
-                version = re.search(r"\b(?:v|versi )(\d+)\b", text)
+                version = re.match(r"(?:v|versi )(\d+)\b", " ".join(parts[2:]))
                 if not version or int(version[1]) != room["attempt"]:
                     raise ValueError(f"Periksa preview lalu gunakan /submit {room['bounty_id']} v{room['attempt']}")
                 if action != "submit":

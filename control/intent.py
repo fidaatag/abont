@@ -13,6 +13,25 @@ class Intent:
     interval: tuple | None
 
 
+def explicit_send(text):
+    """Only a complete, supported work order can grant unattended delivery."""
+    number = r"\d+(?:\.\d+)?"
+    reward = rf"\$?{number}\s*[-–—]\s*\$?{number}"
+    selector = (rf"(?:(?:satu|1|yang|bounty|reward|gratis|free|entry|masih|open|terbuka|{reward})"
+                rf"(?:,\s*|\s+|$))+")
+    order = re.fullmatch(
+        r"(?:(?:setiap|tiap) \d+ jam selama \d+ jam,? )?"
+        r"(?:(?:cari|carikan) (?:dan )?)?/?(?:garap|kerjakan|work) "
+        r"(?P<who>.+?) (?:sampai|langsung|hingga|dan) (?:submit|kirim)"
+        r"(?:(?:[,.]? )(?:(?:maksimal|max|maks) \d+ (?:revisi|submit(?: per hari(?: wib)?)?)"
+        r"|(?:biaya|pengeluaran) \$0))*(?:[.!])?", text)
+    if not order:
+        return False
+    who = order["who"]
+    return bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*(?:@scout-[a-f0-9]{32})?", who)
+                or re.fullmatch(selector, who))
+
+
 def parse(text, action):
     numbers = "nol satu dua tiga empat lima enam tujuh delapan sembilan sepuluh".split()
     normalized = re.sub(r"\b(" + "|".join(numbers) + r")\b",
@@ -40,7 +59,5 @@ def parse(text, action):
         raise ValueError("Gunakan /scout untuk mencari saja")
     if action in {"work", "execute", "plan", "research"} and "?" in text:
         raise ValueError("Pertanyaan belum menjadi instruksi. Gunakan /scout atau nyatakan tindakan tanpa tanda tanya")
-    explicit = re.search(r"\b(sampai|langsung|hingga|dan) (submit|kirim)\b", text)
-    restricted = re.search(r"\b(jangan|tanpa|belum|tidak|tahan|preview|sebelum|gak|ga|nggak|jgn|kecuali|jika|kalau|batal|nanti)\b", text)
-    return Intent(action, bool(action == "work" and explicit and not restricted),
+    return Intent(action, action == "work" and explicit_send(normalized),
                   limit("revisi"), limit("submit"), interval)

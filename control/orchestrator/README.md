@@ -51,3 +51,7 @@ Kegagalan tahap lokal yang dapat diulang memakai backoff terbatas dan tetap pada
 | RECONCILING | [Evidence](evidence.py) menetapkan identitas yang harus cocok. Recovery memakai lookup dan menahan hasil ambigu. |
 
 Satu tick tetap menjalankan maksimal satu panggilan worker. State yang sama dapat muncul beberapa kali. Periksa event dan versi checkpoint untuk membedakan kemajuan dengan retry.
+
+### Audit izin dan kuota
+
+Transisi SUBMITTING → APPROVED mengembalikan kandidat ke preview jika izin dari instruksi lama tidak sah dan belum ada reservasi. Simpan intent sebelumnya sebagai prior_intent. Sesudah reservasi, tetap gunakan RECONCILING. Waktu send_reserved_at menentukan hari pemakaian WIB. Pekerjaan tanpa hasil pasti menahan satu slot, termasuk saat WAITING_HUMAN mengarah ke RECONCILING. Untuk checkpoint lama, gunakan event RECONCILING pertama.

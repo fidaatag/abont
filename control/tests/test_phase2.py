@@ -107,7 +107,8 @@ class DeliveryTests(unittest.TestCase):
 
     def live_mock(self):
         self.policies[2].update(mode="live", account_id="synthetic", live_approval="policy")
-        self.engine.add(self.opportunity)
+        self.engine.add(self.opportunity, dict(gates={}, mandate_id="synthetic-order",
+                                               instruction="garap a sampai submit", allow_submit=True))
 
     def test_session_resume_and_versions(self):
         self.engine.add(dict(self.opportunity, requires_bundle=True))

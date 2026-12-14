@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from control.core import binding, identity
+from control.intent import parse
 from . import artifacts, evidence
 from .dispatcher import StaleResult
 from .contracts import canonical_sha, check_review, validate
@@ -15,11 +16,33 @@ from .scheduler import parse_time, select, within_deadline
 from .state_machine import AUTOMATIC, BEFORE_SEND
 
 
+def permitted(room):
+    controls = room.get("controls", {})
+    if room["mode"] == "live" and not controls.get("mandate_id"):
+        return False
+    if controls.get("allow_submit") is not True:
+        return False
+    # Revalidate older grants, including already queued jobs. Explicit preview
+    # decisions are bound separately by digest and version.
+    if controls.get("approval_digest") and controls.get("decision_id"):
+        return True
+    if "instruction" not in controls:
+        return room["mode"] == "simulation" and not controls.get("mandate_id")
+    if not isinstance(controls["instruction"], str):
+        return False
+    try:
+        return parse(controls["instruction"], "work").allow_submit
+    except ValueError:
+        return False
+
+
 def hold(room):
     controls = room.get("controls")
     state = room["status"]
-    if not controls or state not in BEFORE_SEND:
+    if state not in BEFORE_SEND:
         return None
+    if not controls:
+        return "preview" if state == "APPROVED" and room["mode"] == "live" else None
     if controls.get("cancelled"):
         return "cancelled"
     if controls.get("paused"):
@@ -27,7 +50,7 @@ def hold(room):
     if (state == "APPROVED" and room["opportunity"].get("requires_manual_post")
             and controls.get("post_attempt") != room["attempt"]):
         return "post"
-    if state == "APPROVED" and not controls.get("allow_submit"):
+    if state == "APPROVED" and not permitted(room):
         return "preview"
     if state in controls["gates"]:
         return controls["gates"][state]
@@ -67,6 +90,8 @@ class Engine:
     def add(self, opportunity, controls=None):
         validate("opportunity", opportunity)
         room_path(self.workspace, opportunity["bounty_id"])
+        if controls is None:
+            controls = self.import_controls()
         self.store.add(opportunity, self.clock().isoformat(), self.submission["mode"], controls)
         return self.sync(self.store.get(opportunity["bounty_id"]))
 
@@ -119,8 +144,12 @@ class Engine:
         if room is None:
             return None
         controls = room.get("controls", {})
-        if room["status"] in {"APPROVED", "SUBMITTING"} and controls:
-            if not controls.get("allow_submit"):
+        if room["status"] in {"APPROVED", "SUBMITTING"} and (controls or room["mode"] == "live"):
+            if not permitted(room):
+                if room["status"] == "SUBMITTING":
+                    return self.save(room, "APPROVED", "Unconfirmed mandate. Review before send",
+                                     live_approved_sha=None, preflight_at=None,
+                                     intent=None, prior_intent=room.get("intent"))
                 return None
             if room["mode"] == "live" and not self.submission.get("account_id"):
                 raise ValueError("Set account_id pada submission.json sebelum kirim live")
@@ -387,16 +416,36 @@ class Engine:
         validate("intent", intent)
         return self.save(room, "SUBMITTING", "Submission intent persisted", intent=intent)
 
+    def daily_usage(self, include_queued=False):
+        zone = timezone(timedelta(hours=7))
+        today = self.clock().astimezone(zone).date()
+        used = set()
+        for job in self.store.all():
+            key = job["bounty_id"]
+            state = job["status"]
+            pending = state == "RECONCILING" or (
+                state == "WAITING_HUMAN" and job.get("resume_to") == "RECONCILING")
+            if pending:
+                used.add(key)
+                continue
+            started = job.get("send_reserved_at")
+            if not started and job.get("intent"):
+                # Legacy checkpoints have one reservation followed by zero or more lookups.
+                started = next((event["at"] for event in self.store.events(key)
+                                if event["status"] == "RECONCILING"), None)
+            if started and parse_time(started).astimezone(zone).date() == today:
+                used.add(key)
+            elif (include_queued and state in BEFORE_SEND and permitted(job)
+                  and not job.get("controls", {}).get("cancelled")):
+                used.add(key)
+        return len(used)
+
     def send(self, room):
         limit = room.get("controls", {}).get("daily_limit")
         if limit is not None:
             zone = timezone(timedelta(hours=7))
             today = self.clock().astimezone(zone).date()
-            sent = {r["bounty_id"] for r in self.store.all()
-                    if r["status"] == "RECONCILING" or any(
-                        event["status"] == "RECONCILING" and parse_time(event["at"]).astimezone(zone).date() == today
-                        for event in self.store.events(r["bounty_id"]))}
-            if len(sent) >= limit:
+            if self.daily_usage() >= limit:
                 reset = datetime.combine(today + timedelta(days=1), datetime.min.time(), zone)
                 return self.save(room, "SUBMITTING", "Daily submission quota reached", not_before=reset.isoformat())
         if room["intent"]["mode"] != self.submission["mode"]:
@@ -442,7 +491,7 @@ class Engine:
         if timeout <= 0:
             return self.save(room, "FAILED", "Time budget exhausted before send")
         room = self.save(room, "RECONCILING", "Submit call reserved durably before dispatch",
-                         reconcile_checks=0, not_before=None)
+                         reconcile_checks=0, send_reserved_at=send_time.isoformat(), not_before=None)
         return self.finish_submission(room, "send", timeout)
 
     def finish_submission(self, room, action, timeout=None):

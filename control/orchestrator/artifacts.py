@@ -1,6 +1,8 @@
 """Immutable version references in SQLite, expendable previews in the room root."""
 import hashlib
 import shutil
+import stat
+import zlib
 import tempfile
 import zipfile
 from pathlib import Path
@@ -79,9 +81,41 @@ def snapshot(root, path, execution, prefix):
     return name, dest
 
 
+def check_archive(archive, rows):
+    """Verify the ABONT transport ZIP without extracting adapter-controlled paths."""
+    expected = {r["path"]: r for r in rows}
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            members = bundle.infolist()
+            if len(members) != len(expected) or bundle.comment:
+                raise ValueError("Unexpected package members or metadata")
+            for entry in members:
+                row = expected.pop(entry.filename, None)
+                if (row is None or entry.orig_filename != entry.filename or entry.is_dir()
+                        or entry.file_size != row["size"] or entry.flag_bits & 1
+                        or entry.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
+                        or stat.S_IFMT(entry.external_attr >> 16) not in {0, stat.S_IFREG}):
+                    raise ValueError("Package member differs from manifest")
+                checksum = hashlib.sha256()
+                total = 0
+                with bundle.open(entry) as data:
+                    for block in iter(lambda: data.read(1024 * 1024), b""):
+                        total += len(block)
+                        checksum.update(block)
+                if total != row["size"] or checksum.hexdigest() != row["sha256"]:
+                    raise ValueError("Package contents differ from reviewed files")
+    except (zipfile.BadZipFile, NotImplementedError, EOFError, zlib.error, RuntimeError) as exc:
+        raise ValueError("Invalid or unsupported ABONT ZIP") from exc
+
+
 def freeze(root, path, execution, proof=None):
     validate("execution", execution)
     rows = manifest_rows(path, execution)
+    if proof is not None:
+        if (proof.get("manifest_sha256") != canonical_sha(rows) or
+                proof.get("package_sha256") != digest(path / "package.bin")):
+            raise ValueError("Kit manifest or package mismatch")
+        check_archive(path / "package.bin", rows)
     name, dest = snapshot(root, path, execution, "versions")
     archive = dest / "package.bin"
     if proof is None:
@@ -89,14 +123,12 @@ def freeze(root, path, execution, proof=None):
             for row in rows:
                 out.write(dest / row["path"], row["path"])
     else:
-        if (proof.get("manifest_sha256") != canonical_sha(rows) or
-                proof.get("package_sha256") != digest(path / "package.bin")):
-            raise ValueError("Kit manifest or package mismatch")
         shutil.copyfile(path / "package.bin", archive)
     package = dict(directory=name, attempt=execution["attempt"], manifest_sha256=canonical_sha(rows),
                    package_sha256=digest(archive), proof=proof)
     if proof and package["package_sha256"] != proof["package_sha256"]:
         raise ValueError("Kit output changed during freeze")
+    check_archive(archive, rows)
     write_json(dest / "manifest.json", rows)
     write_json(dest / "package.json", package)
     return package
@@ -134,5 +166,6 @@ def verify(root, room):
     rows = manifest_rows(source, room["execution"])
     if canonical_sha(rows) != package["manifest_sha256"] or digest(source / "package.bin") != package["package_sha256"]:
         raise ValueError("Frozen package changed")
+    check_archive(source / "package.bin", rows)
     check_candidate(root, room["execution"])
     return source

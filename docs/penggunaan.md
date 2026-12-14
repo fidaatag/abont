@@ -1,5 +1,7 @@
 # ABONT — Panduan teknis pengguna
 
+**Persetujuan sebelum kirim.** Gunakan “Garap A sampai preview”, lalu tinjau /context A dan kirim /submit A v2 sesuai versi. Untuk live tambahkan ap-ID. Kalimat “Garap A dan submit hanya setelah gue approve” juga berhenti di preview. Lihat [audit fase 0–2](../control/changes/2026-12-14-audit-0-2.md).
+
 **Panduan rilis pertama.** Gunakan [perintah Control](../control/README.md) untuk pola yang sudah didukung dan [matriks](blueprint.md#matriks) untuk status tiap fitur. Contoh percakapan panjang, VPS dan kanal tambahan menggambarkan arah pengembangan. Prioritas awal adalah satu Mac, CLI dan Telegram. Uji integrasi eksternal dilakukan di fase 6.
 
 > **Kamu** · Carikan bounty gratis yang masih open, reward $1–2.

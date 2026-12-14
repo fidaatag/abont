@@ -1,6 +1,6 @@
 # Blueprint ABONT — satu workspace, banyak agent dan model
 
-**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 4**
+**Konsep utama dan spesifikasi arsitektur hybrid · 14 Desember 2026 · revisi 5**
 
 **Ruang lingkup rilis pertama** · ABONT adalah alat pribadi untuk satu pemilik yang mengerjakan bounty MakeFun dari Mac. Satu aplikasi Python memakai SQLite lokal, satu workspace, satu scheduler dan satu worker aktif. Scout, Research, Executor, Reviewer dan Submitter menjalankan peran masing-masing secara bergantian. Model dan runtime dipilih lewat konfigurasi. CLI menjadi pintu masuk lokal dan Telegram menjadi kanal jarak jauh pertama.
 
@@ -750,6 +750,8 @@ Pertahankan kebijakan budget, quality dan submission. Tambahkan kelompok **autom
 
 <a id="matriks"></a>
 ### 10.4 Roadmap dan matriks implementasi
+
+[Audit fase 0–2](../control/changes/2026-12-14-audit-0-2.md) mencatat 66 tes lokal. Izin kirim harus cocok dengan instruksi lengkap atau keputusan eksplisit atas preview. Sebelum reservasi, periksa ulang mandat lama. Sesudah reservasi, lookup tidak menghitung kiriman baru. ZIP internal wajib cocok dengan seluruh manifest. Pada jalur MakeFun berbasis kode, commit Git dan arsip transcript native tetap perlu dibuktikan terpisah di INT-03 dan INT-04.
 
 **Posisi per 14 Desember 2026** · Fase 0–2 sudah diuji secara lokal. Fase 2 menangani kontrak runtime, sesi, versi, kit dan transport. Perekam serta kit aktual perlu disediakan dan diuji pada host. Bukti offline di bawah mencakup simulasi, proses Python, SQLite dan data sintetis. Seluruh pengujian layanan eksternal menunggu fase 6.
 
